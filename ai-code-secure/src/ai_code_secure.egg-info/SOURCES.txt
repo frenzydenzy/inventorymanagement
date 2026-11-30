@@ -1,5 +1,6 @@
 pyproject.toml
 src/ai_code_secure/__init__.py
+src/ai_code_secure/__main__.py
 src/ai_code_secure/cli.py
 src/ai_code_secure.egg-info/PKG-INFO
 src/ai_code_secure.egg-info/SOURCES.txt

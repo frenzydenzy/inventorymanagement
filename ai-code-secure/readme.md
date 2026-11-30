@@ -37,6 +37,24 @@ Add the temporary runtime artifacts directory to your `.gitignore`:
 
 ---
 
+### Generate a Vulnerability Test Fixture
+
+After installing the current package, run this from the target repository root:
+
+```bash
+ai-code-secure generate-test
+# Or choose a new file:
+ai-code-secure generate-test --output tests/fixtures/security-demo.js
+```
+
+If the launcher is unavailable, use `python -m ai_code_secure generate-test` with the same options.
+
+The command creates a deliberately unsafe JavaScript fixture covering `CX-001`, `CX-002`, `CX-003`, `SQ-001`, and `SQ-002`, plus inventory logic flaws. The credential is fake. Existing files are never overwritten. Do not execute, import, or merge the fixture into production. To trigger the CI agent, commit and push it on a disposable feature branch; the context acquisition skill ignores uncommitted changes. Review and remove or remediate the fixture afterward.
+
+To use this command from the current source checkout, install the package with `pip install -e ./ai-code-secure` from the workspace root, or rebuild the wheel before installing it.
+
+---
+
 ### 3. Configure `ai-code-secure.yaml`
 
 Update `ai-code-secure.yaml` in the root of your repository to match your project:
@@ -101,5 +119,7 @@ git push -u origin chore/setup-ai-code-secure
 ```
 
 Once merged, pushing to any feature branch triggers **pre-merge review & isolated remediation (`ai-remediation/*`)**, pauses for your **MR/PR approval**, and generates a **post-merge impact report** in `docs/impact-reports/`.
+
+After vulnerability analysis, the pre-merge job also creates a readable `vulnerability-<branch>-<short-sha>.md` in the configured `reporting.impact_reports_dir` (by default `docs/impact-reports/`). A copy named `vulnerability-report.md` is included in the CI artifacts alongside the JSON report. These pre-merge files exist in the runner and are not automatically committed to the repository; download them from the workflow artifacts.
 
 For more context on running AI-assisted security workflows inside private enterprise environments, see [How to Run AI in Secure Environments with GitLab Duo Self-Hosted](https://www.youtube.com/watch?v=u5PRHXkg16I).
