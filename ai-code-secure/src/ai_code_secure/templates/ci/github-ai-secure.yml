@@ -56,6 +56,17 @@ jobs:
             --context "$ACS_ARTIFACTS_DIR/context-report.json" \
             --vulnerability "$ACS_ARTIFACTS_DIR/vulnerability-report.json"
 
+      - name: Commit Vulnerability Markdown Report
+        env:
+          ACS_SOURCE_BRANCH: ${{ github.ref_name }}
+          ACS_SOURCE_COMMIT: ${{ github.sha }}
+        run: |
+          python .ai-code-secure/skills/vulnerability-review/scripts/publish_vulnerability_report.py \
+            --context "$ACS_ARTIFACTS_DIR/context-report.json" \
+            --report "$ACS_ARTIFACTS_DIR/vulnerability-report.md" \
+            --branch "$ACS_SOURCE_BRANCH" \
+            --commit "$ACS_SOURCE_COMMIT"
+
       - name: Upload Review & Remediation Artifacts
         if: always()
         uses: actions/upload-artifact@v4

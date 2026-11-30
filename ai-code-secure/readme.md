@@ -76,6 +76,12 @@ vcs:
 security_rules:
   severity_threshold: "MEDIUM"
 
+reporting:
+  artifacts_dir: ".ai-code-secure/artifacts"
+  impact_reports_dir: "docs/impact-reports"
+  vulnerability_reports_dir: "docs/vulnerability_report"
+  history_log: ".ai-code-secure/history.json"
+
 ```
 
 ---
@@ -120,6 +126,6 @@ git push -u origin chore/setup-ai-code-secure
 
 Once merged, pushing to any feature branch triggers **pre-merge review & isolated remediation (`ai-remediation/*`)**, pauses for your **MR/PR approval**, and generates a **post-merge impact report** in `docs/impact-reports/`.
 
-After vulnerability analysis, the pre-merge job also creates a readable `vulnerability-<branch>-<short-sha>.md` in the configured `reporting.impact_reports_dir` (by default `docs/impact-reports/`). A copy named `vulnerability-report.md` is included in the CI artifacts alongside the JSON report. These pre-merge files exist in the runner and are not automatically committed to the repository; download them from the workflow artifacts.
+After vulnerability analysis, the pre-merge job commits a readable `vulnerability-<branch>-<short-sha>.md` to the triggering feature branch under `reporting.vulnerability_reports_dir` (default `docs/vulnerability_report/`). A copy named `vulnerability-report.md` is also included in CI artifacts. The report commit uses `[skip ci]` and is refused if the branch advanced since the scan or is a base/remediation branch. The GitHub workflow token needs contents-write permission; GitLab requires `GITLAB_TOKEN` with `write_repository` permission. Protected branches may prohibit bot pushes. Reports include security findings: review the generated descriptions and recommendations for sensitive information before making a repository public.
 
 For more context on running AI-assisted security workflows inside private enterprise environments, see [How to Run AI in Secure Environments with GitLab Duo Self-Hosted](https://www.youtube.com/watch?v=u5PRHXkg16I).

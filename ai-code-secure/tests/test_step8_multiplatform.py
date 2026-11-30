@@ -19,6 +19,7 @@ def test_init_github_platform(tmp_path: Path):
     assert "post-merge" in wf_data["jobs"]
     steps = wf_data["jobs"]["pre-merge"]["steps"]
     assert any("render_vulnerability_report.py" in step.get("run", "") for step in steps)
+    assert any("publish_vulnerability_report.py" in step.get("run", "") for step in steps)
     assert any(step.get("uses", "").startswith("actions/upload-artifact@") and step["with"]["path"] == ".ai-code-secure/artifacts/" for step in steps)
 
 

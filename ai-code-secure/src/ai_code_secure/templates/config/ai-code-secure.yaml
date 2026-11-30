@@ -18,4 +18,5 @@ security_rules:
 reporting:
   artifacts_dir: ".ai-code-secure/artifacts"
   impact_reports_dir: "docs/impact-reports"
+  vulnerability_reports_dir: "docs/vulnerability_report"
   history_log: ".ai-code-secure/history.json"
