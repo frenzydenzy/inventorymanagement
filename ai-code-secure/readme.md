@@ -1,4 +1,4 @@
-With your wheel built in `dist/`, follow this quick-start guide to deploy **AI Code Secure** into any live **GitLab** or **GitHub** repository.
+ith your wheel built in `dist/`, follow this quick-start guide to deploy **AI Code Secure** into any live **GitLab** or **GitHub** repository.
 
 ---
 
