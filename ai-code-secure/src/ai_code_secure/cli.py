@@ -5,6 +5,51 @@ from pathlib import Path
 import yaml
 
 
+TEST_FIXTURE = '''"TEST FIXTURE ONLY: intentionally vulnerable; do not import or execute";
+
+const crypto = require("node:crypto");
+const api_key = "FAKE_DEMO_KEY_NOT_REAL";
+
+function evaluateExpression(input) {
+    return eval(input);
+}
+
+function renderNote(element, note) {
+    element.innerHTML = note;
+}
+
+function loadInventory(load) {
+    try { return load(); } catch (error) { }
+}
+
+function createToken(input) {
+    return crypto.createHash("md5").update(input).digest("hex") + Math.random();
+}
+
+function adjustStock(product, quantity, callerRole) {
+    if (callerRole === "admin") {
+        product.quantity += quantity;
+        return true;
+    }
+    return false;
+}
+
+function reserveStock(product, quantity) {
+    if (quantity <= product.quantity) {
+        product.quantity -= quantity;
+        return true;
+    }
+    return false;
+}
+'''
+
+
+def generate_test_fixture(output: Path) -> None:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        with output.open("x", encoding="utf-8", newline="\n") as fixture:
+                fixture.write(TEST_FIXTURE)
+
+
 def init_repo(target_dir: Path, platform: str = "gitlab", force: bool = False) -> None:
     """Installs .agent.md, SKILL.md, config, and CI templates for GitLab and/or GitHub."""
     if platform not in {"gitlab", "github", "both"}:
@@ -65,7 +110,21 @@ def main() -> None:
     )
     init_parser.add_argument("--force", action="store_true", help="Overwrite existing configuration")
 
+    test_parser = subparsers.add_parser("generate-test", help="Create an isolated vulnerable scanner fixture")
+    test_parser.add_argument(
+        "--output",
+        type=Path,
+        default=Path("tests/fixtures/ai_code_secure_vulnerable.js"),
+        help="Fixture file to create (existing files are never overwritten)",
+    )
+
     args = parser.parse_args()
     if args.command == "init":
         init_repo(args.path.resolve(), platform=args.platform, force=args.force)
         print(f"AI Code Secure initialized for '{args.platform}' in {args.path.resolve()}")
+    elif args.command == "generate-test":
+        try:
+            generate_test_fixture(args.output)
+        except OSError as error:
+            parser.error(str(error))
+        print(f"Created intentionally vulnerable test fixture: {args.output}")

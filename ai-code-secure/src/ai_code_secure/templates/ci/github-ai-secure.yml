@@ -50,6 +50,12 @@ jobs:
             --agent ".ai-code-secure/agents/orchestrator.agent.md" \
             --phase "pre-merge"
 
+      - name: Generate Vulnerability Markdown Report
+        run: |
+          python .ai-code-secure/skills/vulnerability-review/scripts/render_vulnerability_report.py \
+            --context "$ACS_ARTIFACTS_DIR/context-report.json" \
+            --vulnerability "$ACS_ARTIFACTS_DIR/vulnerability-report.json"
+
       - name: Upload Review & Remediation Artifacts
         if: always()
         uses: actions/upload-artifact@v4
