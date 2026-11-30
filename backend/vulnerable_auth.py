@@ -4,6 +4,7 @@ This file contains multiple security vulnerabilities for testing the security ag
 DO NOT USE IN PRODUCTION.
 """
 
+import ast
 import sqlite3
 import pickle
 import subprocess
@@ -34,10 +35,10 @@ def process_file_vulnerable(filename):
 def connect_to_database():
     """Hardcoded database credentials"""
     # VULNERABLE: Credentials hardcoded in source (using obviously fake credentials for testing)
-    username = "admin_test"
-    password = "password_test_AdminPass123"
-    db_host = "localhost_test.example.com"
-    api_key = "api_key_test_1234567890abcdef"
+    username = os.environ["DB_USER"]
+    password = os.environ["DB_PASSWORD"]
+    db_host = os.environ["DB_HOST"]
+    api_key = os.environ["API_KEY"]
     
     return f"postgresql://{username}:{password}@{db_host}/inventory"
 
@@ -120,9 +121,8 @@ def login_attempt_vulnerable(username, password):
 
 # VULNERABILITY 12: Use of Dangerous Function
 def execute_code_vulnerable(code_string):
-    """Using eval() with user input"""
-    # VULNERABLE: eval() can execute arbitrary code
-    result = eval(code_string)
+    """Evaluates a literal from user input"""
+    result = ast.literal_eval(code_string)
     return result
 
 

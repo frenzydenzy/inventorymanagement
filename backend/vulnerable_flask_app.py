@@ -29,7 +29,7 @@ app = Flask(__name__)
 
 
 # VULNERABILITY 1: Weak Secret Key
-app.secret_key = "debug-key-change-me"  # VULNERABLE: Weak and hardcoded
+app.secret_key = os.environ["FLASK_SECRET_KEY"]
 
 
 # VULNERABILITY 2: XXE (XML External Entity) Attack

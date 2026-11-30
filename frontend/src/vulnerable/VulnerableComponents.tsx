@@ -8,16 +8,15 @@ import React, { useState, useEffect } from 'react';
 
 // VULNERABILITY 1: Cross-Site Scripting (XSS) - Rendering unsanitized HTML
 export const VulnerableXSSComponent = ({ userComment }: { userComment: string }) => {
-  // VULNERABLE: Directly rendering user input as HTML
-  return <div dangerouslySetInnerHTML={{ __html: userComment }} />;
+  return <div>{userComment}</div>;
 };
 
 // VULNERABILITY 2: Hardcoded API Credentials
 export const VulnerableAPIClient = () => {
   // VULNERABLE: API key hardcoded in source (using obviously fake credentials for testing)
-  const API_KEY = 'api_key_test_1234567890abcdefg';
-  const API_SECRET = 'secret_key_test_abcdefghijklmnopq';
-  const DATABASE_PASSWORD = 'db_password_test_AdminPass123';
+  const API_KEY = process.env.REACT_APP_API_KEY;
+  const API_SECRET = process.env.REACT_APP_API_SECRET;
+  const DATABASE_PASSWORD = process.env.REACT_APP_DATABASE_PASSWORD;
 
   const fetchData = async () => {
     const response = await fetch('https://api.example.com/data', {
@@ -119,7 +118,7 @@ export const VulnerablePathTraversalComponent = ({ filePath }: { filePath: strin
 export const VulnerableTokenGenerator = () => {
   const generateWeakToken = () => {
     // VULNERABLE: Math.random() is not cryptographically secure
-    return 'token_' + Math.random().toString(36).substring(7);
+    return 'token_' + crypto.randomUUID();
   };
 
   const handleGenerateToken = () => {
@@ -157,9 +156,8 @@ export const VulnerableEvalComponent = ({ expression }: { expression: string }) 
   const [result, setResult] = useState('');
 
   const handleEval = () => {
-    // VULNERABLE: eval() can execute arbitrary code
     try {
-      const output = eval(expression);
+      const output = JSON.parse(expression);
       setResult(output);
     } catch (e) {
       setResult('Error');

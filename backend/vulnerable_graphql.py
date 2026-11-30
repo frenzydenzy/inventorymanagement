@@ -38,10 +38,10 @@ class VulnerableUserQuery:
 
 # VULNERABILITY 2: Hardcoded Database Credentials in GraphQL Resolver
 class DatabaseResolver:
-    DB_HOST = "localhost_test.example.com"
-    DB_USER = "admin_test"
-    DB_PASSWORD = "password_test_AdminTest123"  # VULNERABLE: Hardcoded password
-    DB_NAME = "inventory_test"
+    DB_HOST = os.environ["DB_HOST"]
+    DB_USER = os.environ["DB_USER"]
+    DB_PASSWORD = os.environ["DB_PASSWORD"]
+    DB_NAME = os.environ["DB_NAME"]
     
     @staticmethod
     def get_connection():
@@ -231,8 +231,7 @@ class AuthenticationToken(ObjectType):
     @staticmethod
     def get_token(username, password):
         import jwt
-        # VULNERABLE: JWT secret hardcoded (using obviously fake key for testing)
-        JWT_SECRET = "jwt_test_secret_key_1234567890"  # Should be in environment variable
+        JWT_SECRET = os.environ["JWT_SECRET"]
         payload = {"username": username, "password": password}
         return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 
