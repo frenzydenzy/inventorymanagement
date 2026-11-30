@@ -56,7 +56,7 @@ def test_vulnerability_markdown_report(tmp_path: Path, has_findings):
     init_repo(tmp_path)
     config_path = tmp_path / "ai-code-secure.yaml"
     config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
-    config["reporting"]["impact_reports_dir"] = "docs/custom-reports"
+    config["reporting"]["vulnerability_reports_dir"] = "docs/custom-reports"
     config["reporting"]["artifacts_dir"] = ".ai-code-secure/custom-artifacts"
     config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
     context_path = tmp_path / "context.json"
@@ -96,7 +96,82 @@ def test_vulnerability_markdown_rejects_missing_remediation_decision(tmp_path: P
         text=True,
     )
     assert result.returncode != 0
+    assert not (tmp_path / "docs/vulnerability_report/vulnerability-feature-demo-1234567.md").exists()
+
+
+@pytest.mark.parametrize("has_configured_directory", [True, False])
+def test_vulnerability_markdown_default_directory(tmp_path: Path, has_configured_directory):
+    init_repo(tmp_path)
+    if not has_configured_directory:
+        config_path = tmp_path / "ai-code-secure.yaml"
+        config = yaml.safe_load(config_path.read_text(encoding="utf-8"))
+        del config["reporting"]["vulnerability_reports_dir"]
+        config_path.write_text(yaml.safe_dump(config), encoding="utf-8")
+    context = tmp_path / "context.json"
+    context.write_text(json.dumps({"metadata": {"feature_branch": "feature/demo", "commit_sha": "1234567890abcdef"}}))
+    vulnerability = tmp_path / "vulnerability.json"
+    vulnerability.write_text(json.dumps({"findings": [], "remediation_required": False}))
+    renderer = tmp_path / ".ai-code-secure/skills/vulnerability-review/scripts/render_vulnerability_report.py"
+    subprocess.run(
+        [sys.executable, str(renderer), "--context", str(context), "--vulnerability", str(vulnerability)],
+        cwd=tmp_path,
+        check=True,
+    )
+    assert (tmp_path / "docs/vulnerability_report/vulnerability-feature-demo-1234567.md").is_file()
     assert not (tmp_path / "docs/impact-reports/vulnerability-feature-demo-1234567.md").exists()
+
+
+def test_publish_vulnerability_report_isolated_and_rejects_stale_run(tmp_path: Path):
+    repo = tmp_path / "repo"
+    remote = tmp_path / "remote.git"
+    subprocess.run(["git", "init", "-b", "main", str(repo)], check=True, capture_output=True)
+    subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.name", "Developer"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.email", "dev@example.com"], cwd=repo, check=True)
+    init_repo(repo, platform="github")
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "initialize"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "checkout", "-b", "feature/report-test"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "remote", "add", "origin", str(remote)], cwd=repo, check=True)
+    subprocess.run(["git", "push", "-u", "origin", "feature/report-test"], cwd=repo, check=True, capture_output=True)
+    scanned_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    subprocess.run(["git", "checkout", "-b", "ai-remediation/report-test"], cwd=repo, check=True, capture_output=True)
+    (repo / "agent-scratch.txt").write_text("leave untouched", encoding="utf-8")
+    context = tmp_path / "context.json"
+    context.write_text(json.dumps({"metadata": {"feature_branch": "feature/report-test", "commit_sha": scanned_commit}}))
+    report = tmp_path / "report.md"
+    report.write_text("# Vulnerability Analysis Report\n", encoding="utf-8")
+    publisher = repo / ".ai-code-secure/skills/vulnerability-review/scripts/publish_vulnerability_report.py"
+    command = [
+        sys.executable, str(publisher), "--context", str(context), "--report", str(report),
+        "--branch", "feature/report-test", "--commit", scanned_commit,
+    ]
+    subprocess.run(command, cwd=repo, check=True, capture_output=True, text=True)
+
+    report_path = f"docs/vulnerability_report/vulnerability-feature-report-test-{scanned_commit[:7]}.md"
+    remote_report = subprocess.check_output(
+        ["git", "--git-dir", str(remote), "show", f"feature/report-test:{report_path}"], text=True,
+    )
+    assert remote_report == "# Vulnerability Analysis Report\n"
+    changed = subprocess.check_output(
+        ["git", "--git-dir", str(remote), "diff-tree", "--no-commit-id", "--name-only", "-r", "feature/report-test"], text=True,
+    ).splitlines()
+    assert changed == [report_path]
+    message = subprocess.check_output(["git", "--git-dir", str(remote), "log", "-1", "--format=%s", "feature/report-test"], text=True)
+    assert "[skip ci]" in message
+    assert subprocess.check_output(["git", "branch", "--show-current"], cwd=repo, text=True).strip() == "ai-remediation/report-test"
+    assert (repo / "agent-scratch.txt").read_text(encoding="utf-8") == "leave untouched"
+
+    stale = subprocess.run(command, cwd=repo, capture_output=True, text=True)
+    assert stale.returncode != 0
+    assert "advanced since the scan" in stale.stderr
+
+    for protected_branch in ("main", "master", "ai-remediation/report-test"):
+        context.write_text(json.dumps({"metadata": {"feature_branch": protected_branch, "commit_sha": scanned_commit}}))
+        protected_command = [*command[:-4], "--branch", protected_branch, "--commit", scanned_commit]
+        rejected = subprocess.run(protected_command, cwd=repo, capture_output=True, text=True)
+        assert rejected.returncode != 0
+        assert "only be published to feature branches" in rejected.stderr
 
 
 def test_agent_two_specs_and_scanner(tmp_path: Path):
@@ -114,7 +189,7 @@ def test_agent_two_specs_and_scanner(tmp_path: Path):
 
     skill_content = skill_md.read_text(encoding="utf-8")
     assert "<reporting.artifacts_dir>/vulnerability-report.json" in skill_content
-    assert "<reporting.impact_reports_dir>/vulnerability-<sanitized_branch>-<short_sha>.md" in skill_content
+    assert "<reporting.vulnerability_reports_dir>/vulnerability-<sanitized_branch>-<short_sha>.md" in skill_content
     assert "remediation_required" in skill_content
     assert "omits raw source snippets" in skill_content
 

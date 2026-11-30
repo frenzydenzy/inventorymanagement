@@ -30,6 +30,7 @@ def test_gitlab_ci_template_and_e2e_lifecycle(tmp_path: Path):
     assert "ai-remediation" in pre_rule
     pre_merge = ci_yaml["ai-code-secure:pre-merge"]
     assert any("render_vulnerability_report.py" in command for command in pre_merge["script"])
+    assert any("publish_vulnerability_report.py" in command for command in pre_merge["script"])
     assert ".ai-code-secure/artifacts/vulnerability-report.md" in pre_merge["artifacts"]["paths"]
 
     subprocess.run(["git", "add", "."], cwd=tmp_path, check=True)

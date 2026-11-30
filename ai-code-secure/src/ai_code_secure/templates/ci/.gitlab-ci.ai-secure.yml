@@ -28,6 +28,22 @@ ai-code-secure:pre-merge:
       python3 .ai-code-secure/skills/vulnerability-review/scripts/render_vulnerability_report.py
       --context "$ACS_ARTIFACTS_DIR/context-report.json"
       --vulnerability "$ACS_ARTIFACTS_DIR/vulnerability-report.json"
+    - |
+      if [ -z "$GITLAB_TOKEN" ]; then
+        echo "GITLAB_TOKEN is required to publish vulnerability reports" >&2
+        exit 1
+      fi
+      git remote set-url origin "$CI_SERVER_URL/$CI_PROJECT_PATH.git"
+      export GIT_CONFIG_COUNT=2
+      export GIT_CONFIG_KEY_0=credential.helper
+      export GIT_CONFIG_VALUE_0=''
+      export GIT_CONFIG_KEY_1=credential.helper
+      export GIT_CONFIG_VALUE_1='!f() { printf "username=oauth2\npassword=%s\n" "$GITLAB_TOKEN"; }; f'
+      python3 .ai-code-secure/skills/vulnerability-review/scripts/publish_vulnerability_report.py \
+        --context "$ACS_ARTIFACTS_DIR/context-report.json" \
+        --report "$ACS_ARTIFACTS_DIR/vulnerability-report.md" \
+        --branch "$CI_COMMIT_BRANCH" \
+        --commit "$CI_COMMIT_SHA"
   artifacts:
     when: always
     expire_in: 14 days
