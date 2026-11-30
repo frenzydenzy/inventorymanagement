@@ -40,7 +40,7 @@ class VulnerableUserQuery:
 class DatabaseResolver:
     DB_HOST = "localhost_test.example.com"
     DB_USER = "admin_test"
-    DB_PASSWORD = "password_test_AdminTest123"  # VULNERABLE: Hardcoded password
+    DB_PASSWORD = os.environ.get("DB_PASSWORD", "")
     DB_NAME = "inventory_test"
     
     @staticmethod
@@ -232,7 +232,7 @@ class AuthenticationToken(ObjectType):
     def get_token(username, password):
         import jwt
         # VULNERABLE: JWT secret hardcoded (using obviously fake key for testing)
-        JWT_SECRET = "jwt_test_secret_key_1234567890"  # Should be in environment variable
+        JWT_SECRET = os.environ.get("JWT_SECRET", "")
         payload = {"username": username, "password": password}
         return jwt.encode(payload, JWT_SECRET, algorithm="HS256")
 

@@ -8,6 +8,7 @@ import sqlite3
 import pickle
 import subprocess
 import os
+import ast
 from flask import request, session
 
 # VULNERABILITY 1: SQL Injection
@@ -35,9 +36,9 @@ def connect_to_database():
     """Hardcoded database credentials"""
     # VULNERABLE: Credentials hardcoded in source (using obviously fake credentials for testing)
     username = "admin_test"
-    password = "password_test_AdminPass123"
+    password = os.environ.get("DB_PASSWORD", "")
     db_host = "localhost_test.example.com"
-    api_key = "api_key_test_1234567890abcdef"
+    api_key = os.environ.get("API_KEY", "")
     
     return f"postgresql://{username}:{password}@{db_host}/inventory"
 
@@ -120,9 +121,9 @@ def login_attempt_vulnerable(username, password):
 
 # VULNERABILITY 12: Use of Dangerous Function
 def execute_code_vulnerable(code_string):
-    """Using eval() with user input"""
+    """Parsing user input as a literal (no code execution)"""
     # VULNERABLE: eval() can execute arbitrary code
-    result = eval(code_string)
+    result = ast.literal_eval(code_string)
     return result
 
 
