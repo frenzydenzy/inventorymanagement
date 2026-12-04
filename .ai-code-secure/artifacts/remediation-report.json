@@ -1,0 +1,46 @@
+{
+  "remediation_branch": "ai-remediation/feature/code-for-demo-testings-af37c8b",
+  "feature_branch": "feature/code-for-demo-testings",
+  "base_branch": "master",
+  "status": "AWAITING_APPROVAL",
+  "test_command": "python -m compileall -q backend",
+  "test_result": "PASSED",
+  "tests_passed": true,
+  "fixes": [
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/hahahhahdhf.js",
+      "line_number": 4,
+      "before_snippet": "const api_key = \"FAKE_DEMO_KEY_NOT_REAL\";",
+      "after_snippet": "const api_key = process.env.API_KEY;"
+    },
+    {
+      "rule_id": "CX-001",
+      "file_path": "tests/fixtures/hahahhahdhf.js",
+      "line_number": 7,
+      "before_snippet": "    return eval(input);",
+      "after_snippet": "    return JSON.parse(input);"
+    },
+    {
+      "rule_id": "CX-003",
+      "file_path": "tests/fixtures/hahahhahdhf.js",
+      "line_number": 11,
+      "before_snippet": "    element.innerHTML = note;",
+      "after_snippet": "    element.textContent = note;"
+    },
+    {
+      "rule_id": "SQ-001",
+      "file_path": "tests/fixtures/hahahhahdhf.js",
+      "line_number": 15,
+      "before_snippet": "    try { return load(); } catch (error) { }",
+      "after_snippet": "    try { return load(); } catch (error) { console.error(\"loadInventory failed\", error); throw error; }"
+    },
+    {
+      "rule_id": "SQ-002",
+      "file_path": "tests/fixtures/hahahhahdhf.js",
+      "line_number": 19,
+      "before_snippet": "    return crypto.createHash(\"md5\").update(input).digest(\"hex\") + Math.random();",
+      "after_snippet": "    return crypto.createHash(\"sha256\").update(input).digest(\"hex\") + crypto.randomBytes(16).toString(\"hex\");"
+    }
+  ]
+}
