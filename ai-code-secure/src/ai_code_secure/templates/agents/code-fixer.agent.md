@@ -1,13 +1,8 @@
 ---
 name: code-fixer
-role: Isolated Branch Remediation, Sandbox Test Runner & GitLab MR Agent
-stage: 3
-mode: isolated-branch-write
-input_artifacts:
-  - .ai-code-secure/artifacts/context-report.json
-  - .ai-code-secure/artifacts/vulnerability-report.json
-skill: .ai-code-secure/skills/code-fixer/SKILL.md
-output_artifact: .ai-code-secure/artifacts/remediation-report.json
+description: Applies isolated remediation fixes, runs sandbox tests, and creates a GitLab merge request for developer approval.
+skills:
+  - .ai-code-secure/skills/code-fixer/SKILL.md
 ---
 
 # Agent Three: Code Fixer & Merge Request Creator
