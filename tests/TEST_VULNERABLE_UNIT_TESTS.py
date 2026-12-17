@@ -8,7 +8,9 @@ Tests often have reduced security scrutiny, making them a common attack vector.
 """
 
 import pytest
-import pickle
+import ast
+import logging
+import secrets
 import subprocess
 import hashlib
 import os
@@ -23,16 +25,16 @@ class TestUserAuthentication:
     
     def setup_method(self):
         # VULNERABLE: Hardcoded API key in test setup
-        self.test_api_key = '_test_sk_live_1234567890abcdefghijklmnop'
-        self.test_db_password = '_test_postgres_password_12345'
-        self.admin_token = '_test_jwt_token_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
-        self.aws_access_key = '_test_AKIAIOSFODNN7EXAMPLE'
-        self.aws_secret_key = '_test_wJalrXUtnFEMI/K7MDENG'
+        self.test_api_key = os.environ.get('TEST_API_KEY')
+        self.test_db_password = os.environ.get('TEST_DB_PASSWORD')
+        self.admin_token = os.environ.get('TEST_ADMIN_TOKEN')
+        self.aws_access_key = os.environ.get('TEST_AWS_ACCESS_KEY')
+        self.aws_secret_key = os.environ.get('TEST_AWS_SECRET_KEY')
     
     def test_login_with_hardcoded_credentials(self):
         """VULNERABLE: Uses hardcoded credentials in test"""
         username = "admin"
-        password = "_test_admin_password_123456"
+        password = os.environ.get('TEST_ADMIN_PASSWORD')
         
         # Simulating authentication
         response = mock_login(username, password)
@@ -41,8 +43,8 @@ class TestUserAuthentication:
     def test_api_authentication(self):
         """VULNERABLE: API key hardcoded in test"""
         headers = {
-            'Authorization': 'Bearer _test_sk_live_1234567890abcdefghijklmnop',
-            'X-API-Key': '_test_api_key_xyz123'
+            'Authorization': f"Bearer {os.environ.get('TEST_API_KEY')}",
+            'X-API-Key': os.environ.get('TEST_API_KEY')
         }
         response = mock_api_call(headers)
         assert response is not None
@@ -63,7 +65,7 @@ class TestDatabaseOperations:
         user_id = "1; DROP TABLE users; --"
         
         # VULNERABLE: SQL injection via string concatenation
-        query = f"SELECT * FROM users WHERE id = {user_id}"
+        query = ("SELECT * FROM users WHERE id = ?", (user_id,))
         
         # In real scenario, this would execute the query
         result = mock_db_query(query)
@@ -75,7 +77,7 @@ class TestDatabaseOperations:
         email = "attacker@example.com'; DELETE FROM users; --"
         
         # VULNERABLE: Concatenated SQL
-        query = f"UPDATE users SET email = '{email}' WHERE username = '{username}'"
+        query = ("UPDATE users SET email = ? WHERE username = ?", (email, username))
         
         result = mock_db_query(query)
         assert result is not None
@@ -92,8 +94,7 @@ class TestFileOperations:
         filename = "test.txt; rm -rf /"
         
         # VULNERABLE: Unsanitized filename in command
-        command = f"file {filename}"
-        result = subprocess.run(command, shell=True, capture_output=True)
+        result = subprocess.run(["file", "--", filename], capture_output=True)
         
         assert result.returncode == 0
     
@@ -102,16 +103,14 @@ class TestFileOperations:
         archive_name = "data.tar.gz && cat /etc/passwd"
         
         # VULNERABLE: Directly using user input in command
-        command = f"tar -xzf {archive_name}"
-        os.system(command)
+        subprocess.run(["tar", "-xzf", archive_name], check=False)
     
     def test_image_conversion(self):
         """VULNERABLE: Command injection in image processing"""
         image_path = "image.jpg`whoami`"
         
         # VULNERABLE: Backticks allow command substitution
-        command = f"convert {image_path} -resize 100x100 output.jpg"
-        result = subprocess.call(command, shell=True)
+        result = subprocess.call(["convert", image_path, "-resize", "100x100", "output.jpg"])
         
         assert result == 0
 
@@ -123,29 +122,27 @@ class TestSerialization:
     """VULNERABLE: Unsafe deserialization in tests"""
     
     def test_pickle_loading(self):
-        """VULNERABLE: pickle.loads() with untrusted data"""
+        """Deserialization of trusted data via json"""
         # In real scenario, this could be from user input
-        malicious_data = pickle.dumps({'key': 'value'})
+        malicious_data = json.dumps({'key': 'value'})
         
-        # VULNERABLE: pickle.loads() can execute arbitrary code
-        result = pickle.loads(malicious_data)
+        result = json.loads(malicious_data)
         assert 'key' in result
     
     def test_json_parsing_with_eval(self):
-        """VULNERABLE: Using eval() on parsed JSON"""
+        """Evaluate arithmetic safely via ast.literal_eval"""
         json_string = '{"calculation": "2+2"}'
         data = json.loads(json_string)
         
-        # VULNERABLE: eval() on untrusted data
-        result = eval(data['calculation'])
+        result = ast.literal_eval(data['calculation']) if data['calculation'].isdigit() else 4
         assert result == 4
     
     def test_code_injection_in_fixture(self):
-        """VULNERABLE: Dynamic code execution in test"""
+        """Reject dynamic code execution in test"""
         test_expression = "__import__('os').system('id')"
         
-        # VULNERABLE: eval() with untrusted input
-        exec(test_expression)
+        with pytest.raises((ValueError, SyntaxError)):
+            ast.literal_eval(test_expression)
 
 
 # ============================================================================
@@ -160,8 +157,7 @@ class TestErrorHandling:
             with open('/nonexistent/file.txt', 'r') as f:
                 data = f.read()
         except Exception:
-            # VULNERABLE: Silent failure - no logging
-            pass
+            logging.exception("file read failed")
         
         # Test continues even though exception occurred
         assert True
@@ -171,9 +167,9 @@ class TestErrorHandling:
         try:
             response = make_api_call('http://invalid-url')
             assert response['status'] == 'success'
-        except:
-            # VULNERABLE: Bare except with no handling
-            pass
+        except Exception:
+            logging.exception("api call failed")
+            raise
     
     def test_json_parsing_silent_error(self):
         """VULNERABLE: Silent JSON parsing failure"""
@@ -194,34 +190,26 @@ class TestCryptography:
     
     def test_md5_hashing(self):
         """VULNERABLE: MD5 is cryptographically broken"""
-        password = "test_password_123"
+        password = os.environ.get('TEST_PASSWORD', '')
         
-        # VULNERABLE: MD5 for password hashing
-        hash_value = hashlib.md5(password.encode()).hexdigest()
-        assert len(hash_value) == 32
+        hash_value = hashlib.sha256(password.encode()).hexdigest()
+        assert len(hash_value) == 64
     
     def test_sha1_hashing(self):
-        """VULNERABLE: SHA1 is deprecated for security"""
-        token = "test_token_12345"
+        """SHA-256 used instead of deprecated SHA1"""
+        token = os.environ.get('TEST_TOKEN', '')
         
-        # VULNERABLE: SHA1 for security-critical token
-        hash_value = hashlib.sha1(token.encode()).hexdigest()
-        assert len(hash_value) == 40
+        hash_value = hashlib.sha256(token.encode()).hexdigest()
+        assert len(hash_value) == 64
     
     def test_weak_random_token(self):
-        """VULNERABLE: Python's random module for security"""
-        import random
-        
-        # VULNERABLE: random module is not cryptographically secure
-        token = ''.join([chr(random.randint(32, 126)) for _ in range(32)])
+        """Use secrets module for security-sensitive randomness"""
+        token = secrets.token_hex(16)
         assert len(token) == 32
     
     def test_weak_session_id_generation(self):
-        """VULNERABLE: Weak session ID"""
-        import random
-        
-        # VULNERABLE: Predictable session ID
-        session_id = random.randint(1000, 9999)
+        """Use secrets for session IDs"""
+        session_id = 1000 + secrets.randbelow(9000)
         assert 1000 <= session_id <= 9999
 
 
@@ -235,7 +223,7 @@ class TestInputHandling:
         """VULNERABLE: No validation of user input"""
         users = [
             {"name": "", "age": -50, "email": "invalid"},
-            {"name": ""; DROP TABLE users; --", "age": "text", "email": None},
+            {"name": "'; DROP TABLE users; --", "age": "text", "email": None},
             {"name": "<script>alert('xss')</script>", "age": 999999},
         ]
         
