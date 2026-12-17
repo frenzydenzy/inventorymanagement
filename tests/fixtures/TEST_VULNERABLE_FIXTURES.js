@@ -19,15 +19,15 @@ export const TEST_CREDENTIALS = {
   },
   user: {
     username: 'testuser',
-    password: '_test_password_123456',
+    password: process.env.TEST_USER_PASSWORD,
   },
   apiKeys: {
-    stripe: '_test_sk_live_1234567890abcdefghijk',
-    sendgrid: '_test_SG.1234567890abcdefghijk',
-    twilio: '_test_AC123456789012345678901234567890',
+    stripe: process.env.TEST_STRIPE_KEY,
+    sendgrid: process.env.TEST_SENDGRID_KEY,
+    twilio: process.env.TEST_TWILIO_KEY,
   },
   jwtSecret: process.env.TEST_JWT_SECRET,
-  databasePassword: '_test_postgres_db_password_xyz',
+  databasePassword: process.env.TEST_DB_PASSWORD,
 };
 
 // ============================================================================
@@ -84,19 +84,19 @@ export const TEST_QUERIES = {
 // ============================================================================
 export const TEST_COMMANDS = {
   // VULNERABLE: Unsanitized filename in command
-  listFiles: (directory) => `ls -la ${directory}`,
+  listFiles: (directory) => ({ file: 'ls', args: ['-la', directory] }),
   
   // VULNERABLE: Command concatenation
   archiveFiles: (source, destination) => 
-    `tar -czf ${destination} ${source}`,
+    ({ file: 'tar', args: ['-czf', destination, source] }),
   
   // VULNERABLE: User input in shell command
   processFile: (filename) => 
-    `file ${filename} && convert ${filename} -resize 100x100`,
+    ({ file: 'convert', args: [filename, '-resize', '100x100'] }),
   
   // VULNERABLE: Backtick command substitution
   executeWithSubshell: (command) => 
-    `result=`${command}` && echo $result`,
+    ({ file: 'echo', args: [command] }),
 };
 
 // ============================================================================
@@ -127,7 +127,8 @@ export const mockFunctions = {
       const data = await response.json();
       return data;
     } catch (error) {
-      // VULNERABLE: Silent failure - no logging
+      console.error('fetchUserData failed', error);
+      throw error;
     }
   },
 
@@ -137,7 +138,8 @@ export const mockFunctions = {
       const isValid = email.includes('@');
       return isValid;
     } catch (e) {
-      // VULNERABLE: Bare catch with no handling
+      console.error('validateEmail failed', e);
+      throw e;
     }
   },
 
@@ -146,7 +148,7 @@ export const mockFunctions = {
     try {
       return JSON.parse(jsonString);
     } catch (error) {
-      // VULNERABLE: Error silently ignored
+      console.error('parseJSON failed', error);
       return null;
     }
   },
@@ -166,7 +168,7 @@ export const TEST_HASHES = {
 
   // VULNERABLE: Weak random tokens
   randomToken: crypto.randomBytes(8).toString('hex'),
-  sessionId: Math.floor(Math.random() * 999999),
+  sessionId: crypto.randomInt(0, 999999),
 };
 
 // ============================================================================
@@ -371,14 +373,14 @@ export const TEST_FILE_PATHS = {
 export const generateTestToken = () => {
   // VULNERABLE: Math.random() is not cryptographically secure
   const random1 = crypto.randomBytes(8).toString('hex');
-  const random2 = Math.random().toString(36).substring(2, 15);
+  const random2 = crypto.randomBytes(8).toString('hex');
   
   return `token_${random1}${random2}`;
 };
 
 export const generateTestSessionId = () => {
   // VULNERABLE: Predictable session ID
-  const random = Math.floor(Math.random() * 1000000);
+  const random = crypto.randomInt(0, 1000000);
   return `session_${random}`;
 };
 

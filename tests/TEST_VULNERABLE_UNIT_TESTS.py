@@ -26,8 +26,8 @@ class TestUserAuthentication:
     
     def setup_method(self):
         # VULNERABLE: Hardcoded API key in test setup
-        self.test_api_key = '_test_sk_live_1234567890abcdefghijklmnop'
-        self.test_db_password = '_test_postgres_password_12345'
+        self.test_api_key = os.environ.get('TEST_API_KEY')
+        self.test_db_password = os.environ.get('TEST_DB_PASSWORD')
         self.admin_token = '_test_jwt_token_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
         self.aws_access_key = '_test_AKIAIOSFODNN7EXAMPLE'
         self.aws_secret_key = '_test_wJalrXUtnFEMI/K7MDENG'
@@ -173,9 +173,8 @@ class TestErrorHandling:
         try:
             response = make_api_call('http://invalid-url')
             assert response['status'] == 'success'
-        except:
-            # VULNERABLE: Bare except with no handling
-            pass
+        except Exception:
+            logging.getLogger(__name__).exception("expected failure calling invalid url")
     
     def test_json_parsing_silent_error(self):
         """VULNERABLE: Silent JSON parsing failure"""
@@ -183,8 +182,8 @@ class TestErrorHandling:
         
         try:
             data = json.loads(json_string)
-        except Exception as e:
-            # VULNERABLE: Catching without logging
+        except Exception:
+            logging.getLogger(__name__).exception("expected invalid json")
             data = {}
 
 
