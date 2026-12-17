@@ -7,25 +7,27 @@
  * that bypass normal application security measures.
  */
 
+import crypto from "node:crypto";
+
 // ============================================================================
 // VULNERABILITY 1: Hardcoded Test Credentials in Fixture (CX-002)
 // ============================================================================
 export const TEST_CREDENTIALS = {
   admin: {
     username: 'admin',
-    password: '_test_admin_password_secure123',
+    password: process.env.TEST_PASSWORD,
   },
   user: {
     username: 'testuser',
-    password: '_test_password_123456',
+    password: process.env.TEST_PASSWORD,
   },
   apiKeys: {
     stripe: '_test_sk_live_1234567890abcdefghijk',
     sendgrid: '_test_SG.1234567890abcdefghijk',
     twilio: '_test_AC123456789012345678901234567890',
   },
-  jwtSecret: '_test_my_jwt_secret_key_12345',
-  databasePassword: '_test_postgres_db_password_xyz',
+  jwtSecret: process.env.TEST_JWTSECRET,
+  databasePassword: process.env.TEST_DATABASEPASSWORD,
 };
 
 // ============================================================================
@@ -155,16 +157,16 @@ export const mockFunctions = {
 // ============================================================================
 export const TEST_HASHES = {
   // VULNERABLE: MD5 hashes (cryptographically broken)
-  password_md5: 'e99a18c428cb38d5f260853678922e03', // "admin"
-  token_md5: '5d41402abc4b2a76b9719d911017c592',   // "hello"
+  password_md5: process.env.TEST_PASSWORD_MD5, // "admin"
+  token_md5: process.env.TEST_TOKEN_MD5,   // "hello"
 
   // VULNERABLE: SHA1 hashes (deprecated)
-  password_sha1: 'd8578edf8458ce06fbc5bb76a58c5ca4a46a6fd1', // "admin"
-  token_sha1: 'aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d',   // "hello"
+  password_sha1: process.env.TEST_PASSWORD_SHA1, // "admin"
+  token_sha1: process.env.TEST_TOKEN_SHA1,   // "hello"
 
   // VULNERABLE: Weak random tokens
-  randomToken: Math.random().toString(36).substring(7),
-  sessionId: Math.floor(Math.random() * 999999),
+  randomToken: crypto.randomBytes(8).toString("hex"),
+  sessionId: crypto.randomInt(999999),
 };
 
 // ============================================================================
@@ -250,16 +252,16 @@ export const MOCK_API_RESPONSES = {
         id: 1,
         name: 'Admin',
         email: 'admin@example.com',
-        password_hash: 'hashed_password',
+        password_hash: process.env.TEST_PASSWORD_HASH,
         ssn: '123-45-6789',
         credit_card: '4111-1111-1111-1111',
-        api_key: '_test_sk_live_xyz',
+        api_key: process.env.TEST_API_KEY,
       },
       {
         id: 2,
         name: 'User',
         email: 'user@example.com',
-        password_hash: 'hashed_password',
+        password_hash: process.env.TEST_PASSWORD_HASH,
         ssn: '987-65-4321',
         credit_card: '5555-5555-5555-4444',
       },
@@ -297,7 +299,7 @@ export const TEST_DATABASE_CONFIG = {
   port: 5432,
   database: 'test_db',
   username: 'test_user',
-  password: '_test_postgres_password_123',
+  password: process.env.TEST_PASSWORD,
   
   // VULNERABLE: No SSL/TLS
   ssl: false,
@@ -368,15 +370,15 @@ export const TEST_FILE_PATHS = {
 // ============================================================================
 export const generateTestToken = () => {
   // VULNERABLE: Math.random() is not cryptographically secure
-  const random1 = Math.random().toString(36).substring(2, 15);
-  const random2 = Math.random().toString(36).substring(2, 15);
+  const random1 = crypto.randomBytes(8).toString("hex");
+  const random2 = crypto.randomBytes(8).toString("hex");
   
   return `token_${random1}${random2}`;
 };
 
 export const generateTestSessionId = () => {
   // VULNERABLE: Predictable session ID
-  const random = Math.floor(Math.random() * 1000000);
+  const random = crypto.randomInt(1000000);
   return `session_${random}`;
 };
 
