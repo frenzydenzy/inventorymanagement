@@ -1,46 +1,103 @@
 {
-  "remediation_branch": "ai-remediation/feature/code-for-demo-testings-af37c8b",
-  "feature_branch": "feature/code-for-demo-testings",
+  "remediation_branch": "ai-remediation/feature/code-for-testers-c7776c7",
+  "feature_branch": "feature/code-for-testers",
   "base_branch": "master",
   "status": "AWAITING_APPROVAL",
   "test_command": "python -m compileall -q backend",
   "test_result": "PASSED",
   "tests_passed": true,
+  "notes": "Findings in the three Markdown guides are documentation text, not executable code, and were not modified (SKIPPED_NOT_CODE). tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js has a pre-existing syntax error at line 370 unrelated to these fixes.",
   "fixes": [
     {
       "rule_id": "CX-002",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 4,
-      "before_snippet": "const api_key = \"FAKE_DEMO_KEY_NOT_REAL\";",
-      "after_snippet": "const api_key = process.env.API_KEY;"
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 25,
+      "before_snippet": "'test_stripe_key': '<redacted literal>'",
+      "after_snippet": "'test_stripe_key': os.environ.get('TEST_STRIPE_KEY')"
+    },
+    {
+      "rule_id": "CX-004",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 44,
+      "before_snippet": "query = f\"INSERT INTO test_users (id, username) VALUES ({user_id}, '{username}')\"\n    cursor.execute(query)",
+      "after_snippet": "cursor.execute(\"INSERT INTO test_users (id, username) VALUES (?, ?)\", (user_id, username))"
     },
     {
       "rule_id": "CX-001",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 7,
-      "before_snippet": "    return eval(input);",
-      "after_snippet": "    return JSON.parse(input);"
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 65,
+      "before_snippet": "command = f\"file {filename}\"\n    result = os.system(command)",
+      "after_snippet": "result = subprocess.run([\"file\", filename], check=False).returncode"
     },
     {
-      "rule_id": "CX-003",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 11,
-      "before_snippet": "    element.innerHTML = note;",
-      "after_snippet": "    element.textContent = note;"
+      "rule_id": "CX-001",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 73,
+      "before_snippet": "subprocess.call(cmd, shell=True)",
+      "after_snippet": "subprocess.call([\"git\", \"checkout\", \"--\", branch_name])"
     },
     {
-      "rule_id": "SQ-001",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 15,
-      "before_snippet": "    try { return load(); } catch (error) { }",
-      "after_snippet": "    try { return load(); } catch (error) { console.error(\"loadInventory failed\", error); throw error; }"
+      "rule_id": "CX-001",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 91,
+      "before_snippet": "result = eval(test_expression)",
+      "after_snippet": "result = ast.literal_eval(test_expression)"
+    },
+    {
+      "rule_id": "CX-001",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 118,
+      "before_snippet": "data = pickle.loads(pickled_data)",
+      "after_snippet": "data = json.loads(pickled_data)"
+    },
+    {
+      "rule_id": "CX-004",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 138,
+      "before_snippet": "fixture_path = f\"/app/tests/fixtures/{fixture_name}\"",
+      "after_snippet": "fixture_path = os.path.realpath(os.path.join(base_dir, fixture_name)) with commonpath containment check"
     },
     {
       "rule_id": "SQ-002",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 19,
-      "before_snippet": "    return crypto.createHash(\"md5\").update(input).digest(\"hex\") + Math.random();",
-      "after_snippet": "    return crypto.createHash(\"sha256\").update(input).digest(\"hex\") + crypto.randomBytes(16).toString(\"hex\");"
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 167,
+      "before_snippet": "hashlib.md5(password.encode()).hexdigest()",
+      "after_snippet": "hashlib.sha256(password.encode()).hexdigest()"
+    },
+    {
+      "rule_id": "SQ-001",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 192,
+      "before_snippet": "except Exception:\n        pass",
+      "after_snippet": "except Exception:\n        logging.exception(\"test_database_connection failed\")\n        raise"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 21,
+      "before_snippet": "password: '<redacted literal>'",
+      "after_snippet": "password: process.env.TEST_ADMIN_PASSWORD"
+    },
+    {
+      "rule_id": "SQ-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 171,
+      "before_snippet": "crypto.createHash('md5') / 'sha1' / Math.random()",
+      "after_snippet": "crypto.createHash('sha256') / crypto.randomBytes / crypto.randomInt"
+    },
+    {
+      "rule_id": "CX-001",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 312,
+      "before_snippet": "eval(`(${fixtureContent})`)",
+      "after_snippet": "JSON.parse(fixtureContent)"
+    },
+    {
+      "rule_id": "CX-001",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 323,
+      "before_snippet": "return eval(value);",
+      "after_snippet": "JSON.parse(serializedData) without eval reviver"
     }
   ]
 }

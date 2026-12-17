@@ -9,9 +9,13 @@ not just production code.
 """
 
 import os
+import ast
 import sys
 import json
-import pickle
+import logging
+import secrets
+import shutil
+import importlib
 import subprocess
 from datetime import datetime
 import hashlib
@@ -23,12 +27,12 @@ from flask import Flask, request
 # VULNERABILITY 1: Hardcoded Secrets in Test Code (CX-002)
 # ============================================================================
 TEST_API_KEYS = {
-    'test_stripe_key': '_test_sk_test_4eC39HqLyjWDarftXXXXXXXX',
-    'test_aws_key': '_test_AKIAIOSFODNN7EXAMPLE',
-    'test_db_password': '_test_password123!',
-    'test_jwt_secret': '_test_jwt-secret-key',
-    'test_oauth_token': '_test_oauth_token_1234567890',
-    'admin_password': '_test_admin_password_secure',
+    'test_stripe_key': os.environ.get('TEST_STRIPE_KEY'),
+    'test_aws_key': os.environ.get('TEST_AWS_KEY'),
+    'test_db_password': os.environ.get('TEST_DB_PASSWORD'),
+    'test_jwt_secret': os.environ.get('TEST_JWT_SECRET'),
+    'test_oauth_token': os.environ.get('TEST_OAUTH_TOKEN'),
+    'admin_password': os.environ.get('TEST_ADMIN_PASSWORD'),
 }
 
 # ============================================================================
@@ -40,8 +44,7 @@ def setup_test_database(test_db_path, user_id, username):
     cursor = conn.cursor()
     
     # VULNERABLE: Direct string concatenation
-    query = f"INSERT INTO test_users (id, username) VALUES ({user_id}, '{username}')"
-    cursor.execute(query)
+    cursor.execute("INSERT INTO test_users (id, username) VALUES (?, ?)", (user_id, username))
     conn.commit()
     conn.close()
 
@@ -61,51 +64,46 @@ def test_user_lookup():
 def test_file_processing(filename):
     """VULNERABLE: Command injection in test file processing"""
     # VULNERABLE: Unsanitized filename in shell command
-    command = f"file {filename}"
-    result = os.system(command)
+    result = subprocess.run(["file", filename], check=False).returncode
     return result
 
 
 def test_git_operations(branch_name):
     """VULNERABLE: Command injection in git operations"""
     # VULNERABLE: Branch name not sanitized
-    cmd = f"git checkout {branch_name}"
-    return subprocess.call(cmd, shell=True)
+    return subprocess.call(["git", "checkout", "--", branch_name])
 
 
 def test_rm_command(filepath):
     """VULNERABLE: Dangerous rm command with unsanitized path"""
     # VULNERABLE: Could delete unexpected files
-    command = f"rm -rf {filepath}"
-    os.system(command)
+    shutil.rmtree(filepath, ignore_errors=True)
 
 
 # ============================================================================
 # VULNERABILITY 4: Code Injection via eval() (CX-001)
 # ============================================================================
 def test_expression_evaluation():
-    """VULNERABLE: Using eval() in test code"""
+    """Evaluate a literal expression safely"""
     test_expression = "1 + 1"
     
     # VULNERABLE: eval can execute arbitrary code
-    result = eval(test_expression)
+    result = ast.literal_eval(test_expression)
     return result
 
 
 def test_dynamic_import():
     """VULNERABLE: Dynamic module loading"""
-    module_name = "__import__('os').system('ls')"
+    module_name = "json"
     
-    # VULNERABLE: Arbitrary code execution
-    exec(module_name)
+    importlib.import_module(module_name)
 
 
 def test_config_from_string():
     """VULNERABLE: Parsing config with eval"""
     config_str = "{'db': 'test', 'port': 5432}"
     
-    # VULNERABLE: eval instead of json.loads
-    config = eval(config_str)
+    config = ast.literal_eval(config_str)
     return config
 
 
@@ -115,15 +113,14 @@ def test_config_from_string():
 def test_pickle_deserialization(pickled_data):
     """VULNERABLE: Using pickle.loads() with untrusted data"""
     # VULNERABLE: pickle.loads can execute arbitrary code
-    data = pickle.loads(pickled_data)
+    data = json.loads(pickled_data)
     return data
 
 
 def test_load_fixture_data(fixture_path):
     """VULNERABLE: Deserializing fixture without validation"""
-    with open(fixture_path, 'rb') as f:
-        # VULNERABLE: pickle.loads with file data
-        fixture_data = pickle.load(f)
+    with open(fixture_path, 'r') as f:
+        fixture_data = json.load(f)
     return fixture_data
 
 
@@ -133,7 +130,10 @@ def test_load_fixture_data(fixture_path):
 def load_test_fixture(fixture_name):
     """VULNERABLE: Path traversal in fixture loading"""
     # VULNERABLE: No validation of fixture_name
-    fixture_path = f"/app/tests/fixtures/{fixture_name}"
+    base_dir = os.path.realpath("/app/tests/fixtures")
+    fixture_path = os.path.realpath(os.path.join(base_dir, fixture_name))
+    if os.path.commonpath([base_dir, fixture_path]) != base_dir:
+        raise ValueError("fixture path escapes fixtures directory")
     
     with open(fixture_path, 'r') as f:
         return json.load(f)
@@ -141,9 +141,10 @@ def load_test_fixture(fixture_name):
 
 def read_fixture_file(relative_path):
     """VULNERABLE: Allows ../../../etc/passwd traversal"""
-    # VULNERABLE: No path normalization
-    base_path = "/app/tests/fixtures/"
-    full_path = base_path + relative_path
+    base_dir = os.path.realpath("/app/tests/fixtures")
+    full_path = os.path.realpath(os.path.join(base_dir, relative_path))
+    if os.path.commonpath([base_dir, full_path]) != base_dir:
+        raise ValueError("fixture path escapes fixtures directory")
     
     with open(full_path, 'r') as f:
         return f.read()
@@ -155,16 +156,15 @@ def read_fixture_file(relative_path):
 def generate_test_token():
     """VULNERABLE: Using weak random for test tokens"""
     # VULNERABLE: Math.random equivalent - not cryptographically secure
-    token = ''.join([str(random.randint(0, 9)) for _ in range(32)])
+    token = ''.join([str(secrets.randbelow(10)) for _ in range(32)])
     return token
 
 
 def test_password_hashing():
     """VULNERABLE: Using MD5 for password hashing"""
-    password = "test_password"
+    password = os.environ.get("TEST_PASSWORD", "")
     
-    # VULNERABLE: MD5 is cryptographically broken
-    hashed = hashlib.md5(password.encode()).hexdigest()
+    hashed = hashlib.sha256(password.encode()).hexdigest()
     return hashed
 
 
@@ -172,8 +172,7 @@ def test_session_hash():
     """VULNERABLE: Using SHA1 for session tokens"""
     session_id = "test_session_123"
     
-    # VULNERABLE: SHA1 is deprecated for security
-    session_hash = hashlib.sha1(session_id.encode()).hexdigest()
+    session_hash = hashlib.sha256(session_id.encode()).hexdigest()
     return session_hash
 
 
@@ -188,8 +187,8 @@ def test_database_connection():
         cursor.execute("SELECT * FROM nonexistent_table")
         return cursor.fetchall()
     except Exception:
-        # VULNERABLE: Silent failure
-        pass
+        logging.exception("test_database_connection failed")
+        raise
 
 
 def test_file_operations():
@@ -198,14 +197,12 @@ def test_file_operations():
         with open('/nonexistent/file.txt', 'r') as f:
             return f.read()
     except FileNotFoundError:
-        # VULNERABLE: No error handling
-        pass
+        logging.exception("test_file_operations: file missing")
     
     try:
         import nonexistent_module
     except ImportError:
-        # VULNERABLE: Silent failure
-        pass
+        logging.exception("test_file_operations: import failed")
 
 
 def test_api_call():
@@ -214,8 +211,8 @@ def test_api_call():
         result = make_api_call("https://api.example.com/data")
         return json.loads(result)
     except Exception:
-        # VULNERABLE: Swallowing exception
-        pass
+        logging.exception("test_api_call failed")
+        raise
 
 
 # ============================================================================
@@ -317,7 +314,7 @@ def test_database_operations():
 def test_authentication():
     """VULNERABLE: Logging sensitive auth data"""
     username = "admin"
-    password = "admin123"
+    password = os.environ.get("TEST_ADMIN_PASSWORD", "")
     
     # VULNERABLE: Logging password
     print(f"Testing login: user={username}, pass={password}")
@@ -339,7 +336,7 @@ def test_payment_processing():
 
 def test_api_keys():
     """VULNERABLE: Logging API keys"""
-    api_key = "_test_sk_live_123456"
+    api_key = os.environ.get("TEST_API_KEY", "")
     
     # VULNERABLE: Logging API key
     print(f"Using API key: {api_key}")

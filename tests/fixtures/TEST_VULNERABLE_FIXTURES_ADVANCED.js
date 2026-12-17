@@ -18,23 +18,23 @@ const crypto = require('crypto');
 const TEST_CREDENTIALS = {
   admin: {
     username: 'admin',
-    password: '_test_admin_password_secure_123',
+    password: process.env.TEST_ADMIN_PASSWORD,
     email: 'admin@test.internal',
-    api_key: '_test_sk_live_fixture_key_123456',
-    oauth_token: '_test_oauth_token_fixture_xyz',
+    api_key: process.env.TEST_ADMIN_API_KEY,
+    oauth_token: process.env.TEST_ADMIN_OAUTH_TOKEN,
   },
   user: {
     username: 'testuser',
-    password: '_test_user_password_123',
+    password: process.env.TEST_USER_PASSWORD,
     email: 'user@test.internal',
-    api_key: '_test_sk_live_user_key_abcdef',
+    api_key: process.env.TEST_USER_API_KEY,
   },
   superadmin: {
     username: 'superadmin',
-    password: '_test_super_admin_pass_999',
+    password: process.env.TEST_SUPERADMIN_PASSWORD,
     email: 'superadmin@internal.company.net',
-    jwt_secret: '_test_jwt_secret_fixture_key',
-    database_password: '_test_db_password_fixture',
+    jwt_secret: process.env.TEST_JWT_SECRET,
+    database_password: process.env.TEST_DB_PASSWORD,
   },
 };
 
@@ -136,27 +136,27 @@ function generateCommandInjectionFixtures() {
 // ============================================================================
 const API_MOCK_RESPONSES = {
   stripe_response: {
-    api_key: '_test_sk_live_stripe_fixture',
-    secret_key: '_test_rk_live_stripe_secret',
-    publishable_key: '_test_pk_live_stripe_pub',
+    api_key: process.env.TEST_STRIPE_API_KEY,
+    secret_key: process.env.TEST_STRIPE_SECRET_KEY,
+    publishable_key: process.env.TEST_STRIPE_PUBLISHABLE_KEY,
     test_tokens: ['_test_tok_visa_123456', '_test_tok_amex_789012'],
   },
   aws_credentials: {
-    access_key_id: '_test_AKIAIOSFODNN7FIXTURE',
-    secret_access_key: '_test_wJalrXUtnFEMI/FIXTURE_SECRET',
-    session_token: '_test_aws_session_token_fixture',
+    access_key_id: process.env.TEST_AWS_ACCESS_KEY_ID,
+    secret_access_key: process.env.TEST_AWS_SECRET_ACCESS_KEY,
+    session_token: process.env.TEST_AWS_SESSION_TOKEN,
   },
   database_config: {
     host: 'db.internal.company.com',
     port: 5432,
     username: 'admin',
-    password: '_test_db_password_fixture_123',
+    password: process.env.TEST_DB_PASSWORD,
     database: 'production',  // VULNERABLE: test fixture using production DB
   },
   oauth_tokens: {
-    access_token: '_test_oauth_access_token_fixture',
-    refresh_token: '_test_oauth_refresh_token_fixture',
-    id_token: '_test_oauth_id_token_fixture_jwt_xyz',
+    access_token: process.env.TEST_OAUTH_ACCESS_TOKEN,
+    refresh_token: process.env.TEST_OAUTH_REFRESH_TOKEN,
+    id_token: process.env.TEST_OAUTH_ID_TOKEN,
   },
 };
 
@@ -165,13 +165,13 @@ const API_MOCK_RESPONSES = {
 // ============================================================================
 function generateWeakCryptoFixtures() {
   // VULNERABLE: Using weak hashing in test fixtures
-  const password = 'test_password_123';
+  const password = process.env.TEST_PASSWORD || '';
   
   return {
-    md5_hash: crypto.createHash('md5').update(password).digest('hex'),  // VULNERABLE
-    sha1_hash: crypto.createHash('sha1').update(password).digest('hex'),  // VULNERABLE
-    weak_random_token: Math.random().toString(36).substring(7),  // VULNERABLE
-    weak_session_id: Math.floor(Math.random() * 999999).toString(),  // VULNERABLE
+    md5_hash: crypto.createHash('sha256').update(password).digest('hex'),
+    sha1_hash: crypto.createHash('sha256').update(password).digest('hex'),
+    weak_random_token: crypto.randomBytes(8).toString('hex'),
+    weak_session_id: crypto.randomInt(0, 999999).toString(),
   };
 }
 
@@ -263,26 +263,26 @@ const TEST_CONFIG = {
     host: 'db.internal.company.com',
     port: 5432,
     user: 'admin',
-    password: '_test_db_admin_password_fixture',
+    password: process.env.TEST_DB_ADMIN_PASSWORD,
     name: 'test_db',
   },
   api: {
     base_url: 'https://api.internal.company.com',
-    api_key: '_test_internal_api_key_12345',
-    secret: '_test_internal_api_secret_xyz',
+    api_key: process.env.TEST_INTERNAL_API_KEY,
+    secret: process.env.TEST_INTERNAL_API_SECRET,
   },
   cache: {
-    redis_url: 'redis://:_test_redis_password_fixture@cache.internal:6379',
+    redis_url: process.env.TEST_REDIS_URL,
   },
   email: {
     smtp_server: 'smtp.internal.company.com',
     smtp_user: 'noreply@company.com',
-    smtp_password: '_test_smtp_password_fixture',
+    smtp_password: process.env.TEST_SMTP_PASSWORD,
   },
   third_party: {
-    sendgrid_key: '_test_SG.sendgrid_key_fixture',
-    twilio_account_sid: '_test_AC_twilio_fixture',
-    twilio_auth_token: '_test_twilio_auth_token_fixture',
+    sendgrid_key: process.env.TEST_SENDGRID_KEY,
+    twilio_account_sid: process.env.TEST_TWILIO_ACCOUNT_SID,
+    twilio_auth_token: process.env.TEST_TWILIO_AUTH_TOKEN,
   },
 };
 
@@ -309,7 +309,7 @@ function unsafeFixtureLoading(fixturePath) {
   const fixtureContent = fs.readFileSync(fixturePath, 'utf8');
   
   // VULNERABLE: eval of fixture content
-  const fixtureData = eval(`(${fixtureContent})`);
+  const fixtureData = JSON.parse(fixtureContent);
   
   return fixtureData;
 }
@@ -317,13 +317,7 @@ function unsafeFixtureLoading(fixturePath) {
 function deserializeFixture(serializedData) {
   // VULNERABLE: Deserializing without validation
   // In Node.js this is equivalent to Python's pickle
-  const fixtureData = JSON.parse(serializedData, (key, value) => {
-    // VULNERABLE: Custom reviver that could execute code
-    if (key === '__eval__') {
-      return eval(value);  // VULNERABLE
-    }
-    return value;
-  });
+  const fixtureData = JSON.parse(serializedData);
   
   return fixtureData;
 }
@@ -394,11 +388,11 @@ const ERROR_MESSAGES_WITH_INFO = {
 // FIXTURE 20: Hardcoded Test Tokens (CX-002)
 // ============================================================================
 const TEST_TOKENS = {
-  jwt: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ._test_jwt_signature_fixture',
-  oauth2: '_test_oauth2_access_token_fixture_123456789',
-  api_token: '_test_api_token_fixture_abcdefghij',
-  session_token: '_test_session_token_fixture_xyz123',
-  refresh_token: '_test_refresh_token_fixture_longtoken',
+  jwt: process.env.TEST_JWT,
+  oauth2: process.env.TEST_OAUTH2_TOKEN,
+  api_token: process.env.TEST_API_TOKEN,
+  session_token: process.env.TEST_SESSION_TOKEN,
+  refresh_token: process.env.TEST_REFRESH_TOKEN,
 };
 
 // ============================================================================
