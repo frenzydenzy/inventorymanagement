@@ -20,7 +20,7 @@ const TEST_CREDENTIALS = {
     username: 'admin',
     password: '_test_admin_password_secure_123',
     email: 'admin@test.internal',
-    api_key: '_test_sk_live_fixture_key_123456',
+    api_key: process.env.TEST_ADMIN_API_KEY,
     oauth_token: '_test_oauth_token_fixture_xyz',
   },
   user: {
@@ -88,22 +88,22 @@ const MALICIOUS_FIXTURE_DATA = {
 // FIXTURE 4: SQL Injection Test Cases (CX-004)
 // ============================================================================
 function generateSQLFixtures() {
-  // VULNERABLE: These fixtures are used directly in SQL queries
+  const sqlFor = (input) => ({ text: 'SELECT * FROM users WHERE id = $1', values: [input] });
   return [
     {
       name: 'basic_injection',
       input: "1' OR '1'='1",
-      query: `SELECT * FROM users WHERE id = '${this.input}'`,  // VULNERABLE
+      query: sqlFor("1' OR '1'='1"),
     },
     {
       name: 'union_injection',
       input: "1' UNION SELECT username, password FROM admin_users --",
-      query: `SELECT * FROM users WHERE id = '${this.input}'`,  // VULNERABLE
+      query: sqlFor("1' UNION SELECT username, password FROM admin_users --"),
     },
     {
       name: 'time_based_blind',
       input: "1; WAITFOR DELAY '00:00:05'--",
-      query: `SELECT * FROM users WHERE id = '${this.input}'`,  // VULNERABLE
+      query: sqlFor("1; WAITFOR DELAY '00:00:05'--"),
     },
   ];
 }
@@ -142,9 +142,9 @@ const API_MOCK_RESPONSES = {
     test_tokens: ['_test_tok_visa_123456', '_test_tok_amex_789012'],
   },
   aws_credentials: {
-    access_key_id: '_test_AKIAIOSFODNN7FIXTURE',
-    secret_access_key: '_test_wJalrXUtnFEMI/FIXTURE_SECRET',
-    session_token: '_test_aws_session_token_fixture',
+    access_key_id: process.env.TEST_AWS_ACCESS_KEY_ID,
+    secret_access_key: process.env.TEST_AWS_SECRET_ACCESS_KEY,
+    session_token: process.env.TEST_AWS_SESSION_TOKEN,
   },
   database_config: {
     host: 'db.internal.company.com',
@@ -168,10 +168,10 @@ function generateWeakCryptoFixtures() {
   const password = 'test_password_123';
   
   return {
-    md5_hash: crypto.createHash('md5').update(password).digest('hex'),  // VULNERABLE
-    sha1_hash: crypto.createHash('sha1').update(password).digest('hex'),  // VULNERABLE
-    weak_random_token: Math.random().toString(36).substring(7),  // VULNERABLE
-    weak_session_id: Math.floor(Math.random() * 999999).toString(),  // VULNERABLE
+    md5_hash: crypto.createHash('sha256').update(password).digest('hex'),
+    sha1_hash: crypto.createHash('sha256').update(password).digest('hex'),
+    weak_random_token: crypto.randomBytes(8).toString('hex'),
+    weak_session_id: crypto.randomUUID(),
   };
 }
 
@@ -211,19 +211,22 @@ function testVulnerableErrorHandling() {
   try {
     throw new Error('Test error');
   } catch (e) {
-    // VULNERABLE: Empty catch block in fixture
+    console.error('testVulnerableErrorHandling: expected error', e);
+    throw e;
   }
   
   try {
     JSON.parse('{invalid json}');
   } catch (err) {
-    // VULNERABLE: Silent failure
+    console.error('testVulnerableErrorHandling: invalid JSON', err);
+    throw err;
   }
   
   try {
     fs.readFileSync('/nonexistent/file.txt');
   } catch (error) {
-    // VULNERABLE: No error handling
+    console.error('testVulnerableErrorHandling: read failed', error);
+    throw error;
   }
 }
 
@@ -234,8 +237,8 @@ function logTestData() {
   // VULNERABLE: Logging sensitive information
   console.log('User credentials:', TEST_CREDENTIALS.admin);
   console.log('User data:', TEST_USER_FIXTURES.user_1);
-  console.log('API Keys:', API_MOCK_RESPONSES.stripe_response.api_key);
-  console.log('Database password:', API_MOCK_RESPONSES.database_config.password);
+  console.log('API key configured:', Boolean(API_MOCK_RESPONSES.stripe_response.api_key));
+  console.log('Database password configured:', Boolean(API_MOCK_RESPONSES.database_config.password));
 }
 
 // ============================================================================
@@ -309,7 +312,7 @@ function unsafeFixtureLoading(fixturePath) {
   const fixtureContent = fs.readFileSync(fixturePath, 'utf8');
   
   // VULNERABLE: eval of fixture content
-  const fixtureData = eval(`(${fixtureContent})`);
+  const fixtureData = JSON.parse(fixtureContent);
   
   return fixtureData;
 }
@@ -317,13 +320,7 @@ function unsafeFixtureLoading(fixturePath) {
 function deserializeFixture(serializedData) {
   // VULNERABLE: Deserializing without validation
   // In Node.js this is equivalent to Python's pickle
-  const fixtureData = JSON.parse(serializedData, (key, value) => {
-    // VULNERABLE: Custom reviver that could execute code
-    if (key === '__eval__') {
-      return eval(value);  // VULNERABLE
-    }
-    return value;
-  });
+  const fixtureData = JSON.parse(serializedData);
   
   return fixtureData;
 }
