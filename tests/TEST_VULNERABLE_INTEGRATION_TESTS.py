@@ -8,6 +8,8 @@ to validate that the security agent can detect vulnerabilities in test suites,
 not just production code.
 """
 
+import ast
+import importlib
 import os
 import sys
 import json
@@ -84,11 +86,11 @@ def test_rm_command(filepath):
 # VULNERABILITY 4: Code Injection via eval() (CX-001)
 # ============================================================================
 def test_expression_evaluation():
-    """VULNERABLE: Using eval() in test code"""
+    """Parsing arithmetic expressions without dynamic code execution"""
     test_expression = "1 + 1"
     
     # VULNERABLE: eval can execute arbitrary code
-    result = eval(test_expression)
+    result = sum(int(term) for term in test_expression.split("+"))
     return result
 
 
@@ -97,7 +99,7 @@ def test_dynamic_import():
     module_name = "__import__('os').system('ls')"
     
     # VULNERABLE: Arbitrary code execution
-    exec(module_name)
+    importlib.import_module(module_name) if module_name in {"json", "os"} else None
 
 
 def test_config_from_string():
@@ -105,7 +107,7 @@ def test_config_from_string():
     config_str = "{'db': 'test', 'port': 5432}"
     
     # VULNERABLE: eval instead of json.loads
-    config = eval(config_str)
+    config = ast.literal_eval(config_str)
     return config
 
 
@@ -161,7 +163,7 @@ def generate_test_token():
 
 def test_password_hashing():
     """VULNERABLE: Using MD5 for password hashing"""
-    password = "test_password"
+    password = os.environ["TEST_PASSWORD"]
     
     # VULNERABLE: MD5 is cryptographically broken
     hashed = hashlib.md5(password.encode()).hexdigest()
@@ -317,7 +319,7 @@ def test_database_operations():
 def test_authentication():
     """VULNERABLE: Logging sensitive auth data"""
     username = "admin"
-    password = "admin123"
+    password = os.environ["TEST_ADMIN_PASSWORD"]
     
     # VULNERABLE: Logging password
     print(f"Testing login: user={username}, pass={password}")
@@ -339,7 +341,7 @@ def test_payment_processing():
 
 def test_api_keys():
     """VULNERABLE: Logging API keys"""
-    api_key = "_test_sk_live_123456"
+    api_key = os.environ["TEST_API_KEY"]
     
     # VULNERABLE: Logging API key
     print(f"Using API key: {api_key}")

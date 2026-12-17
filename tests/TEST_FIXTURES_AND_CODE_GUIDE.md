@@ -156,14 +156,14 @@ def test_rm_command(filepath):
 ```python
 def test_expression_evaluation():
     test_expression = "1 + 1"
-    result = eval(test_expression)  # VULNERABLE
+    result = sum(int(term) for term in test_expression.split("+"))  # safe parsing
 ```
 
 2. **Dynamic imports** (lines 76-80):
 ```python
 def test_dynamic_import():
     module_name = "__import__('os').system('ls')"
-    exec(module_name)  # VULNERABLE
+    importlib.import_module(module_name) if module_name in {"json", "os"} else None  # allowlist
 ```
 
 **Risk**:
@@ -409,7 +409,7 @@ def get_test_user_data():
 ```python
 def test_authentication():
     username = "admin"
-    password = "admin123"
+    password = os.environ["TEST_ADMIN_PASSWORD"]
     print(f"Testing login: user={username}, pass={password}")  # VULNERABLE
     
 def test_payment_processing():
@@ -427,7 +427,7 @@ def test_payment_processing():
 ```python
 def test_authentication():
     username = "admin"
-    password = "admin123"
+    password = os.environ["TEST_ADMIN_PASSWORD"]
     print(f"Testing login: user={username}")  # Don't log password
     # Optionally: logging.debug(f"Full creds in secure log: {password}", extra={'secure': True})
 ```
@@ -463,8 +463,8 @@ def test_authentication():
 const TEST_CREDENTIALS = {
   admin: {
     username: 'admin',
-    password: '_test_admin_password_secure_123',
-    api_key: '_test_sk_live_fixture_key_123456',
+    password: process.env.TEST_ADMIN_PASSWORD,
+    api_key: process.env.TEST_ADMIN_API_KEY,
   },
 };
 ```
@@ -551,15 +551,15 @@ function generateCommandInjectionFixtures() {
 ```javascript
 const API_MOCK_RESPONSES = {
   stripe_response: {
-    api_key: '_test_sk_live_stripe_fixture',
-    secret_key: '_test_rk_live_stripe_secret',
+    api_key: process.env.TEST_STRIPE_API_KEY,
+    secret_key: process.env.TEST_STRIPE_SECRET_KEY,
   },
   aws_credentials: {
     access_key_id: '_test_AKIAIOSFODNN7FIXTURE',
-    secret_access_key: '_test_wJalrXUtnFEMI/FIXTURE_SECRET',
+    secret_access_key: process.env.TEST_AWS_SECRET_ACCESS_KEY,
   },
   database_config: {
-    password: '_test_db_password_fixture_123',
+    password: process.env.TEST_DB_PASSWORD,
     database: 'production',  // Using production DB in test!
   },
 };

@@ -1,6 +1,6 @@
 {
-  "remediation_branch": "ai-remediation/feature/code-for-demo-testings-af37c8b",
-  "feature_branch": "feature/code-for-demo-testings",
+  "remediation_branch": "ai-remediation/feature/code-for-testers-426f01e",
+  "feature_branch": "feature/code-for-testers",
   "base_branch": "master",
   "status": "AWAITING_APPROVAL",
   "test_command": "python -m compileall -q backend",
@@ -8,39 +8,340 @@
   "tests_passed": true,
   "fixes": [
     {
-      "rule_id": "CX-002",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 4,
-      "before_snippet": "const api_key = \"FAKE_DEMO_KEY_NOT_REAL\";",
-      "after_snippet": "const api_key = process.env.API_KEY;"
+      "rule_id": "CX-001",
+      "file_path": "tests/TEST_FIXTURES_AND_CODE_GUIDE.md",
+      "line_number": 159,
+      "before_snippet": "    result = eval(test_expression)  # VULNERABLE",
+      "after_snippet": "    result = sum(int(term) for term in test_expression.split(\"+\"))  # safe parsing"
     },
     {
       "rule_id": "CX-001",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 7,
-      "before_snippet": "    return eval(input);",
-      "after_snippet": "    return JSON.parse(input);"
+      "file_path": "tests/TEST_FIXTURES_AND_CODE_GUIDE.md",
+      "line_number": 166,
+      "before_snippet": "    exec(module_name)  # VULNERABLE",
+      "after_snippet": "    importlib.import_module(module_name) if module_name in {\"json\", \"os\"} else None  # allowlist"
     },
     {
-      "rule_id": "CX-003",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 11,
-      "before_snippet": "    element.innerHTML = note;",
-      "after_snippet": "    element.textContent = note;"
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_FIXTURES_AND_CODE_GUIDE.md",
+      "line_number": 412,
+      "before_snippet": "    password = \"admin123\"",
+      "after_snippet": "    password = os.environ[\"TEST_ADMIN_PASSWORD\"]"
     },
     {
-      "rule_id": "SQ-001",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 15,
-      "before_snippet": "    try { return load(); } catch (error) { }",
-      "after_snippet": "    try { return load(); } catch (error) { console.error(\"loadInventory failed\", error); throw error; }"
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_FIXTURES_AND_CODE_GUIDE.md",
+      "line_number": 430,
+      "before_snippet": "    password = \"admin123\"",
+      "after_snippet": "    password = os.environ[\"TEST_ADMIN_PASSWORD\"]"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_FIXTURES_AND_CODE_GUIDE.md",
+      "line_number": 466,
+      "before_snippet": "    password: '_test_admin_password_secure_123',",
+      "after_snippet": "    password: process.env.TEST_ADMIN_PASSWORD,\n    api_key: process.env.TEST_ADMIN_API_KEY,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_FIXTURES_AND_CODE_GUIDE.md",
+      "line_number": 467,
+      "before_snippet": "    api_key: '_test_sk_live_fixture_key_123456',",
+      "after_snippet": "    password: process.env.TEST_ADMIN_PASSWORD,\n    api_key: process.env.TEST_ADMIN_API_KEY,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_FIXTURES_AND_CODE_GUIDE.md",
+      "line_number": 554,
+      "before_snippet": "    api_key: '_test_sk_live_stripe_fixture',",
+      "after_snippet": "    api_key: process.env.TEST_STRIPE_API_KEY,\n    secret_key: process.env.TEST_STRIPE_SECRET_KEY,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_FIXTURES_AND_CODE_GUIDE.md",
+      "line_number": 555,
+      "before_snippet": "    secret_key: '_test_rk_live_stripe_secret',",
+      "after_snippet": "    api_key: process.env.TEST_STRIPE_API_KEY,\n    secret_key: process.env.TEST_STRIPE_SECRET_KEY,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_FIXTURES_AND_CODE_GUIDE.md",
+      "line_number": 559,
+      "before_snippet": "    secret_access_key: '_test_wJalrXUtnFEMI/FIXTURE_SECRET',",
+      "after_snippet": "    secret_access_key: process.env.TEST_AWS_SECRET_ACCESS_KEY,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_FIXTURES_AND_CODE_GUIDE.md",
+      "line_number": 562,
+      "before_snippet": "    password: '_test_db_password_fixture_123',",
+      "after_snippet": "    password: process.env.TEST_DB_PASSWORD,"
+    },
+    {
+      "rule_id": "CX-001",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 87,
+      "before_snippet": "    \"\"\"VULNERABLE: Using eval() in test code\"\"\"",
+      "after_snippet": "    \"\"\"Parsing arithmetic expressions without dynamic code execution\"\"\""
+    },
+    {
+      "rule_id": "CX-001",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 91,
+      "before_snippet": "    result = eval(test_expression)",
+      "after_snippet": "    result = sum(int(term) for term in test_expression.split(\"+\"))"
+    },
+    {
+      "rule_id": "CX-001",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 100,
+      "before_snippet": "    exec(module_name)",
+      "after_snippet": "    importlib.import_module(module_name) if module_name in {\"json\", \"os\"} else None"
+    },
+    {
+      "rule_id": "CX-001",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 108,
+      "before_snippet": "    config = eval(config_str)",
+      "after_snippet": "    config = ast.literal_eval(config_str)"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 164,
+      "before_snippet": "    password = \"test_password\"",
+      "after_snippet": "    password = os.environ[\"TEST_PASSWORD\"]"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 320,
+      "before_snippet": "    password = \"admin123\"",
+      "after_snippet": "    password = os.environ[\"TEST_ADMIN_PASSWORD\"]"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_VULNERABLE_INTEGRATION_TESTS.py",
+      "line_number": 342,
+      "before_snippet": "    api_key = \"_test_sk_live_123456\"",
+      "after_snippet": "    api_key = os.environ[\"TEST_API_KEY\"]"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 21,
+      "before_snippet": "    password: '_test_admin_password_secure_123',",
+      "after_snippet": "    password: process.env.TEST_ADMIN_PASSWORD,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 23,
+      "before_snippet": "    api_key: '_test_sk_live_fixture_key_123456',",
+      "after_snippet": "    api_key: process.env.TEST_ADMIN_API_KEY,\n    oauth_token: process.env.TEST_ADMIN_OAUTH_TOKEN,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 24,
+      "before_snippet": "    oauth_token: '_test_oauth_token_fixture_xyz',",
+      "after_snippet": "    api_key: process.env.TEST_ADMIN_API_KEY,\n    oauth_token: process.env.TEST_ADMIN_OAUTH_TOKEN,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 28,
+      "before_snippet": "    password: '_test_user_password_123',",
+      "after_snippet": "    password: process.env.TEST_USER_PASSWORD,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 30,
+      "before_snippet": "    api_key: '_test_sk_live_user_key_abcdef',",
+      "after_snippet": "    api_key: process.env.TEST_USER_API_KEY,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 34,
+      "before_snippet": "    password: '_test_super_admin_pass_999',",
+      "after_snippet": "    password: process.env.TEST_SUPERADMIN_PASSWORD,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 36,
+      "before_snippet": "    jwt_secret: '_test_jwt_secret_fixture_key',",
+      "after_snippet": "    jwt_secret: process.env.TEST_JWT_SECRET,\n    database_password: process.env.TEST_DB_PASSWORD,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 37,
+      "before_snippet": "    database_password: '_test_db_password_fixture',",
+      "after_snippet": "    jwt_secret: process.env.TEST_JWT_SECRET,\n    database_password: process.env.TEST_DB_PASSWORD,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 139,
+      "before_snippet": "    api_key: '_test_sk_live_stripe_fixture',",
+      "after_snippet": "    api_key: process.env.TEST_STRIPE_API_KEY,\n    secret_key: process.env.TEST_STRIPE_SECRET_KEY,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 140,
+      "before_snippet": "    secret_key: '_test_rk_live_stripe_secret',",
+      "after_snippet": "    api_key: process.env.TEST_STRIPE_API_KEY,\n    secret_key: process.env.TEST_STRIPE_SECRET_KEY,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 146,
+      "before_snippet": "    secret_access_key: '_test_wJalrXUtnFEMI/FIXTURE_SECRET',",
+      "after_snippet": "    secret_access_key: process.env.TEST_AWS_SECRET_ACCESS_KEY,\n    session_token: process.env.TEST_AWS_SESSION_TOKEN,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 147,
+      "before_snippet": "    session_token: '_test_aws_session_token_fixture',",
+      "after_snippet": "    secret_access_key: process.env.TEST_AWS_SECRET_ACCESS_KEY,\n    session_token: process.env.TEST_AWS_SESSION_TOKEN,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 153,
+      "before_snippet": "    password: '_test_db_password_fixture_123',",
+      "after_snippet": "    password: process.env.TEST_DB_PASSWORD,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 157,
+      "before_snippet": "    access_token: '_test_oauth_access_token_fixture',",
+      "after_snippet": "    access_token: process.env.TEST_OAUTH_ACCESS_TOKEN,\n    refresh_token: process.env.TEST_OAUTH_REFRESH_TOKEN,\n    id_token: process.env.TEST_OAUTH_ID_TOKEN,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 158,
+      "before_snippet": "    refresh_token: '_test_oauth_refresh_token_fixture',",
+      "after_snippet": "    access_token: process.env.TEST_OAUTH_ACCESS_TOKEN,\n    refresh_token: process.env.TEST_OAUTH_REFRESH_TOKEN,\n    id_token: process.env.TEST_OAUTH_ID_TOKEN,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 159,
+      "before_snippet": "    id_token: '_test_oauth_id_token_fixture_jwt_xyz',",
+      "after_snippet": "    access_token: process.env.TEST_OAUTH_ACCESS_TOKEN,\n    refresh_token: process.env.TEST_OAUTH_REFRESH_TOKEN,\n    id_token: process.env.TEST_OAUTH_ID_TOKEN,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 168,
+      "before_snippet": "  const password = 'test_password_123';",
+      "after_snippet": "  const password = process.env.TEST_PASSWORD;"
     },
     {
       "rule_id": "SQ-002",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 19,
-      "before_snippet": "    return crypto.createHash(\"md5\").update(input).digest(\"hex\") + Math.random();",
-      "after_snippet": "    return crypto.createHash(\"sha256\").update(input).digest(\"hex\") + crypto.randomBytes(16).toString(\"hex\");"
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 171,
+      "before_snippet": "    md5_hash: crypto.createHash('md5').update(password).digest('hex'),  // VULNERABLE",
+      "after_snippet": "    md5_hash: crypto.createHash('sha256').update(password).digest('hex'),\n    sha1_hash: crypto.createHash('sha256').update(password).digest('hex'),\n    weak_random_token: crypto.randomBytes(8).toString('hex'),\n    weak_session_id: crypto.randomUUID(),"
+    },
+    {
+      "rule_id": "SQ-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 172,
+      "before_snippet": "    sha1_hash: crypto.createHash('sha1').update(password).digest('hex'),  // VULNERABLE",
+      "after_snippet": "    md5_hash: crypto.createHash('sha256').update(password).digest('hex'),\n    sha1_hash: crypto.createHash('sha256').update(password).digest('hex'),\n    weak_random_token: crypto.randomBytes(8).toString('hex'),\n    weak_session_id: crypto.randomUUID(),"
+    },
+    {
+      "rule_id": "SQ-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 173,
+      "before_snippet": "    weak_random_token: Math.random().toString(36).substring(7),  // VULNERABLE",
+      "after_snippet": "    md5_hash: crypto.createHash('sha256').update(password).digest('hex'),\n    sha1_hash: crypto.createHash('sha256').update(password).digest('hex'),\n    weak_random_token: crypto.randomBytes(8).toString('hex'),\n    weak_session_id: crypto.randomUUID(),"
+    },
+    {
+      "rule_id": "SQ-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 174,
+      "before_snippet": "    weak_session_id: Math.floor(Math.random() * 999999).toString(),  // VULNERABLE",
+      "after_snippet": "    md5_hash: crypto.createHash('sha256').update(password).digest('hex'),\n    sha1_hash: crypto.createHash('sha256').update(password).digest('hex'),\n    weak_random_token: crypto.randomBytes(8).toString('hex'),\n    weak_session_id: crypto.randomUUID(),"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 266,
+      "before_snippet": "    password: '_test_db_admin_password_fixture',",
+      "after_snippet": "    password: process.env.TEST_DB_ADMIN_PASSWORD,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 271,
+      "before_snippet": "    api_key: '_test_internal_api_key_12345',",
+      "after_snippet": "    api_key: process.env.TEST_INTERNAL_API_KEY,\n    secret: process.env.TEST_INTERNAL_API_SECRET,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 272,
+      "before_snippet": "    secret: '_test_internal_api_secret_xyz',",
+      "after_snippet": "    api_key: process.env.TEST_INTERNAL_API_KEY,\n    secret: process.env.TEST_INTERNAL_API_SECRET,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 280,
+      "before_snippet": "    smtp_password: '_test_smtp_password_fixture',",
+      "after_snippet": "    smtp_password: process.env.TEST_SMTP_PASSWORD,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 285,
+      "before_snippet": "    twilio_auth_token: '_test_twilio_auth_token_fixture',",
+      "after_snippet": "    twilio_auth_token: process.env.TEST_TWILIO_AUTH_TOKEN,"
+    },
+    {
+      "rule_id": "CX-001",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 312,
+      "before_snippet": "  const fixtureData = eval(`(${fixtureContent})`);",
+      "after_snippet": "  const fixtureData = JSON.parse(fixtureContent);"
+    },
+    {
+      "rule_id": "CX-001",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 323,
+      "before_snippet": "      return eval(value);  // VULNERABLE",
+      "after_snippet": "      return JSON.parse(value);"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 399,
+      "before_snippet": "  api_token: '_test_api_token_fixture_abcdefghij',",
+      "after_snippet": "  api_token: process.env.TEST_API_TOKEN,\n  session_token: process.env.TEST_SESSION_TOKEN,\n  refresh_token: process.env.TEST_REFRESH_TOKEN,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 400,
+      "before_snippet": "  session_token: '_test_session_token_fixture_xyz123',",
+      "after_snippet": "  api_token: process.env.TEST_API_TOKEN,\n  session_token: process.env.TEST_SESSION_TOKEN,\n  refresh_token: process.env.TEST_REFRESH_TOKEN,"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES_ADVANCED.js",
+      "line_number": 401,
+      "before_snippet": "  refresh_token: '_test_refresh_token_fixture_longtoken',",
+      "after_snippet": "  api_token: process.env.TEST_API_TOKEN,\n  session_token: process.env.TEST_SESSION_TOKEN,\n  refresh_token: process.env.TEST_REFRESH_TOKEN,"
     }
   ]
 }
