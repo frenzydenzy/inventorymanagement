@@ -28,5 +28,19 @@
     },
     "tests_passed": true,
     "feature_summary": "Adds a test-only JavaScript fixture (tests/fixtures/hahahhahdhf.js) with intentional insecure patterns (hardcoded key, eval, innerHTML, swallowed exception, MD5/Math.random) to exercise the scanner. Reconstructed post-merge from git history and the vulnerability report."
+  },
+  {
+    "timestamp": "2026-12-17T06:43:19.866289+00:00",
+    "commit_sha": "49c6df3f974e0df783f0707bca765d6ec0410777",
+    "feature_branch": "feature/code-for-demo-testings",
+    "files_changed": 3,
+    "findings_detected": 27,
+    "fixes_applied": 27,
+    "severity_breakdown": {
+      "CRITICAL": 22,
+      "HIGH": 5
+    },
+    "tests_passed": true,
+    "feature_summary": "Adds deliberately vulnerable Python unit tests and JS fixtures (plus a guide) with hardcoded secrets, eval/exec, weak hashes and insecure randomness to validate the scanner. Remediation PR #14 moved secrets to TEST_* environment variables, removed eval/exec, and switched to crypto-secure randomness. Reconstructed post-merge from git history and the vulnerability report."
   }
 ]
