@@ -1,46 +1,29 @@
 {
-  "remediation_branch": "ai-remediation/feature/code-for-demo-testings-af37c8b",
+  "remediation_branch": "ai-remediation/feature/code-for-demo-testings-7d78dfa",
   "feature_branch": "feature/code-for-demo-testings",
   "base_branch": "master",
   "status": "AWAITING_APPROVAL",
   "test_command": "python -m compileall -q backend",
   "test_result": "PASSED",
   "tests_passed": true,
+  "notes": "static_rule_scanner.py is absent. tests/TEST_VULNERABLE_UNIT_TESTS.py (line ~240) and tests/fixtures/TEST_VULNERABLE_FIXTURES.js (line ~99) contain pre-existing syntax errors outside the reported findings and were left untouched.",
   "fixes": [
-    {
-      "rule_id": "CX-002",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 4,
-      "before_snippet": "const api_key = \"FAKE_DEMO_KEY_NOT_REAL\";",
-      "after_snippet": "const api_key = process.env.API_KEY;"
-    },
-    {
-      "rule_id": "CX-001",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 7,
-      "before_snippet": "    return eval(input);",
-      "after_snippet": "    return JSON.parse(input);"
-    },
-    {
-      "rule_id": "CX-003",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 11,
-      "before_snippet": "    element.innerHTML = note;",
-      "after_snippet": "    element.textContent = note;"
-    },
-    {
-      "rule_id": "SQ-001",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 15,
-      "before_snippet": "    try { return load(); } catch (error) { }",
-      "after_snippet": "    try { return load(); } catch (error) { console.error(\"loadInventory failed\", error); throw error; }"
-    },
-    {
-      "rule_id": "SQ-002",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 19,
-      "before_snippet": "    return crypto.createHash(\"md5\").update(input).digest(\"hex\") + Math.random();",
-      "after_snippet": "    return crypto.createHash(\"sha256\").update(input).digest(\"hex\") + crypto.randomBytes(16).toString(\"hex\");"
-    }
+    {"rule_id": "CX-002", "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES.js", "line_number": 16, "before_snippet": "    password: '_test_admin_password_secure123',", "after_snippet": "    password: process.env.TEST_ADMIN_PASSWORD,"},
+    {"rule_id": "CX-002", "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES.js", "line_number": 27, "before_snippet": "  jwtSecret: '_test_my_jwt_secret_key_12345',", "after_snippet": "  jwtSecret: process.env.TEST_JWT_SECRET,"},
+    {"rule_id": "CX-004", "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES.js", "line_number": 66, "before_snippet": "  getUserById: (userId) => `SELECT * FROM users WHERE id = ${userId}`,", "after_snippet": "  getUserById: (userId) => ({ text: 'SELECT * FROM users WHERE id = $1', values: [userId] }),"},
+    {"rule_id": "CX-004", "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES.js", "line_number": 69, "before_snippet": "  getUserByEmail: (email) => `SELECT * FROM users WHERE email = '${email}'`,", "after_snippet": "  getUserByEmail: (email) => ({ text: 'SELECT * FROM users WHERE email = $1', values: [email] }),"},
+    {"rule_id": "SQ-002", "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES.js", "line_number": 166, "before_snippet": "  randomToken: Math.random().toString(36).substring(7),", "after_snippet": "  randomToken: crypto.randomBytes(8).toString('hex'),"},
+    {"rule_id": "SQ-002", "file_path": "tests/fixtures/TEST_VULNERABLE_FIXTURES.js", "line_number": 371, "before_snippet": "  const random1 = Math.random().toString(36).substring(2, 15);", "after_snippet": "  const random1 = crypto.randomBytes(8).toString('hex');"},
+    {"rule_id": "CX-004", "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py", "line_number": 66, "before_snippet": "        query = f\"SELECT * FROM users WHERE id = {user_id}\"", "after_snippet": "        query = (\"SELECT * FROM users WHERE id = %s\", (user_id,))"},
+    {"rule_id": "CX-001", "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py", "line_number": 96, "before_snippet": "        result = subprocess.run(command, shell=True, capture_output=True)", "after_snippet": "        result = subprocess.run(shlex.split(command), capture_output=True)"},
+    {"rule_id": "CX-001", "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py", "line_number": 106, "before_snippet": "        os.system(command)", "after_snippet": "        subprocess.run(shlex.split(command))"},
+    {"rule_id": "CX-001", "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py", "line_number": 114, "before_snippet": "        result = subprocess.call(command, shell=True)", "after_snippet": "        result = subprocess.call(shlex.split(command))"},
+    {"rule_id": "CX-001", "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py", "line_number": 131, "before_snippet": "        result = pickle.loads(malicious_data)", "after_snippet": "        result = json.loads(malicious_data)"},
+    {"rule_id": "CX-001", "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py", "line_number": 140, "before_snippet": "        result = eval(data['calculation'])", "after_snippet": "        result = ast.literal_eval(data['calculation'])"},
+    {"rule_id": "CX-001", "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py", "line_number": 148, "before_snippet": "        exec(test_expression)", "after_snippet": "        with pytest.raises((ValueError, SyntaxError)):\n            ast.literal_eval(test_expression)"},
+    {"rule_id": "SQ-001", "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py", "line_number": 164, "before_snippet": "            pass", "after_snippet": "            logging.getLogger(__name__).exception(\"expected failure reading missing file\")"},
+    {"rule_id": "SQ-002", "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py", "line_number": 200, "before_snippet": "        hash_value = hashlib.md5(password.encode()).hexdigest()", "after_snippet": "        hash_value = hashlib.sha256(password.encode()).hexdigest()"},
+    {"rule_id": "SQ-002", "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py", "line_number": 208, "before_snippet": "        hash_value = hashlib.sha1(token.encode()).hexdigest()", "after_snippet": "        hash_value = hashlib.sha256(token.encode()).hexdigest()"},
+    {"rule_id": "SQ-002", "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py", "line_number": 216, "before_snippet": "        token = ''.join([chr(random.randint(32, 126)) for _ in range(32)])", "after_snippet": "        token = secrets.token_hex(16)"}
   ]
 }

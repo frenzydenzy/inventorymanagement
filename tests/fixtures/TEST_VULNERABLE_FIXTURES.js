@@ -7,13 +7,15 @@
  * that bypass normal application security measures.
  */
 
+import crypto from 'crypto';
+
 // ============================================================================
 // VULNERABILITY 1: Hardcoded Test Credentials in Fixture (CX-002)
 // ============================================================================
 export const TEST_CREDENTIALS = {
   admin: {
     username: 'admin',
-    password: '_test_admin_password_secure123',
+    password: process.env.TEST_ADMIN_PASSWORD,
   },
   user: {
     username: 'testuser',
@@ -24,7 +26,7 @@ export const TEST_CREDENTIALS = {
     sendgrid: '_test_SG.1234567890abcdefghijk',
     twilio: '_test_AC123456789012345678901234567890',
   },
-  jwtSecret: '_test_my_jwt_secret_key_12345',
+  jwtSecret: process.env.TEST_JWT_SECRET,
   databasePassword: '_test_postgres_db_password_xyz',
 };
 
@@ -63,10 +65,10 @@ export const TEST_USERS = [
 // ============================================================================
 export const TEST_QUERIES = {
   // VULNERABLE: SQL injection via concatenation
-  getUserById: (userId) => `SELECT * FROM users WHERE id = ${userId}`,
+  getUserById: (userId) => ({ text: 'SELECT * FROM users WHERE id = $1', values: [userId] }),
   
   // VULNERABLE: String interpolation in query
-  getUserByEmail: (email) => `SELECT * FROM users WHERE email = '${email}'`,
+  getUserByEmail: (email) => ({ text: 'SELECT * FROM users WHERE email = $1', values: [email] }),
   
   // VULNERABLE: Direct concatenation in UPDATE
   updateUserEmail: (userId, email) => 
@@ -163,7 +165,7 @@ export const TEST_HASHES = {
   token_sha1: 'aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d',   // "hello"
 
   // VULNERABLE: Weak random tokens
-  randomToken: Math.random().toString(36).substring(7),
+  randomToken: crypto.randomBytes(8).toString('hex'),
   sessionId: Math.floor(Math.random() * 999999),
 };
 
@@ -368,7 +370,7 @@ export const TEST_FILE_PATHS = {
 // ============================================================================
 export const generateTestToken = () => {
   // VULNERABLE: Math.random() is not cryptographically secure
-  const random1 = Math.random().toString(36).substring(2, 15);
+  const random1 = crypto.randomBytes(8).toString('hex');
   const random2 = Math.random().toString(36).substring(2, 15);
   
   return `token_${random1}${random2}`;

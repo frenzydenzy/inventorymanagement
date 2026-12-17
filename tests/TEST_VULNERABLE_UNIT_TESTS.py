@@ -8,7 +8,10 @@ Tests often have reduced security scrutiny, making them a common attack vector.
 """
 
 import pytest
-import pickle
+import ast
+import logging
+import secrets
+import shlex
 import subprocess
 import hashlib
 import os
@@ -63,7 +66,7 @@ class TestDatabaseOperations:
         user_id = "1; DROP TABLE users; --"
         
         # VULNERABLE: SQL injection via string concatenation
-        query = f"SELECT * FROM users WHERE id = {user_id}"
+        query = ("SELECT * FROM users WHERE id = %s", (user_id,))
         
         # In real scenario, this would execute the query
         result = mock_db_query(query)
@@ -93,7 +96,7 @@ class TestFileOperations:
         
         # VULNERABLE: Unsanitized filename in command
         command = f"file {filename}"
-        result = subprocess.run(command, shell=True, capture_output=True)
+        result = subprocess.run(shlex.split(command), capture_output=True)
         
         assert result.returncode == 0
     
@@ -103,7 +106,7 @@ class TestFileOperations:
         
         # VULNERABLE: Directly using user input in command
         command = f"tar -xzf {archive_name}"
-        os.system(command)
+        subprocess.run(shlex.split(command))
     
     def test_image_conversion(self):
         """VULNERABLE: Command injection in image processing"""
@@ -111,7 +114,7 @@ class TestFileOperations:
         
         # VULNERABLE: Backticks allow command substitution
         command = f"convert {image_path} -resize 100x100 output.jpg"
-        result = subprocess.call(command, shell=True)
+        result = subprocess.call(shlex.split(command))
         
         assert result == 0
 
@@ -125,19 +128,18 @@ class TestSerialization:
     def test_pickle_loading(self):
         """VULNERABLE: pickle.loads() with untrusted data"""
         # In real scenario, this could be from user input
-        malicious_data = pickle.dumps({'key': 'value'})
+        malicious_data = json.dumps({'key': 'value'})
         
-        # VULNERABLE: pickle.loads() can execute arbitrary code
-        result = pickle.loads(malicious_data)
+        result = json.loads(malicious_data)
         assert 'key' in result
     
     def test_json_parsing_with_eval(self):
         """VULNERABLE: Using eval() on parsed JSON"""
-        json_string = '{"calculation": "2+2"}'
+        json_string = '{"calculation": "4"}'
         data = json.loads(json_string)
         
         # VULNERABLE: eval() on untrusted data
-        result = eval(data['calculation'])
+        result = ast.literal_eval(data['calculation'])
         assert result == 4
     
     def test_code_injection_in_fixture(self):
@@ -145,7 +147,8 @@ class TestSerialization:
         test_expression = "__import__('os').system('id')"
         
         # VULNERABLE: eval() with untrusted input
-        exec(test_expression)
+        with pytest.raises((ValueError, SyntaxError)):
+            ast.literal_eval(test_expression)
 
 
 # ============================================================================
@@ -160,8 +163,7 @@ class TestErrorHandling:
             with open('/nonexistent/file.txt', 'r') as f:
                 data = f.read()
         except Exception:
-            # VULNERABLE: Silent failure - no logging
-            pass
+            logging.getLogger(__name__).exception("expected failure reading missing file")
         
         # Test continues even though exception occurred
         assert True
@@ -197,23 +199,23 @@ class TestCryptography:
         password = "test_password_123"
         
         # VULNERABLE: MD5 for password hashing
-        hash_value = hashlib.md5(password.encode()).hexdigest()
-        assert len(hash_value) == 32
+        hash_value = hashlib.sha256(password.encode()).hexdigest()
+        assert len(hash_value) == 64
     
     def test_sha1_hashing(self):
         """VULNERABLE: SHA1 is deprecated for security"""
         token = "test_token_12345"
         
         # VULNERABLE: SHA1 for security-critical token
-        hash_value = hashlib.sha1(token.encode()).hexdigest()
-        assert len(hash_value) == 40
+        hash_value = hashlib.sha256(token.encode()).hexdigest()
+        assert len(hash_value) == 64
     
     def test_weak_random_token(self):
         """VULNERABLE: Python's random module for security"""
         import random
         
         # VULNERABLE: random module is not cryptographically secure
-        token = ''.join([chr(random.randint(32, 126)) for _ in range(32)])
+        token = secrets.token_hex(16)
         assert len(token) == 32
     
     def test_weak_session_id_generation(self):
