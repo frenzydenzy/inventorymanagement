@@ -234,4 +234,6 @@ git revert HEAD    # Revert to previous state
 
 ---
 
+**Environment variables:** `tests/fixtures/hahahhahdhf.js` reads its key from `API_KEY` (set it in the environment; never commit its value).
+
 **Questions?** Refer to VULNERABLE_CODE_README.md for detailed vulnerability descriptions.
