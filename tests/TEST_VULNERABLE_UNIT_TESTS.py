@@ -10,6 +10,7 @@ Tests often have reduced security scrutiny, making them a common attack vector.
 import pytest
 import pickle
 import subprocess
+import ast
 import hashlib
 import os
 from unittest.mock import Mock, patch
@@ -23,11 +24,11 @@ class TestUserAuthentication:
     
     def setup_method(self):
         # VULNERABLE: Hardcoded API key in test setup
-        self.test_api_key = '_test_sk_live_1234567890abcdefghijklmnop'
-        self.test_db_password = '_test_postgres_password_12345'
-        self.admin_token = '_test_jwt_token_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
-        self.aws_access_key = '_test_AKIAIOSFODNN7EXAMPLE'
-        self.aws_secret_key = '_test_wJalrXUtnFEMI/K7MDENG'
+        self.test_api_key = os.environ.get('TEST_API_KEY', 'test-api-key')
+        self.test_db_password = os.environ.get('TEST_DB_PASSWORD', 'test-db-password')
+        self.admin_token = os.environ.get('TEST_ADMIN_TOKEN', 'test-admin-token')
+        self.aws_access_key = os.environ.get('TEST_AWS_ACCESS_KEY', 'test-aws-access-key')
+        self.aws_secret_key = os.environ.get('TEST_AWS_SECRET_KEY', 'test-aws-secret-key')
     
     def test_login_with_hardcoded_credentials(self):
         """VULNERABLE: Uses hardcoded credentials in test"""
@@ -63,7 +64,7 @@ class TestDatabaseOperations:
         user_id = "1; DROP TABLE users; --"
         
         # VULNERABLE: SQL injection via string concatenation
-        query = f"SELECT * FROM users WHERE id = {user_id}"
+        query = ("SELECT * FROM users WHERE id = ?", (user_id,))
         
         # In real scenario, this would execute the query
         result = mock_db_query(query)
@@ -92,8 +93,8 @@ class TestFileOperations:
         filename = "test.txt; rm -rf /"
         
         # VULNERABLE: Unsanitized filename in command
-        command = f"file {filename}"
-        result = subprocess.run(command, shell=True, capture_output=True)
+        command = ["file", filename]
+        result = subprocess.run(command, capture_output=True)
         
         assert result.returncode == 0
     
@@ -102,16 +103,16 @@ class TestFileOperations:
         archive_name = "data.tar.gz && cat /etc/passwd"
         
         # VULNERABLE: Directly using user input in command
-        command = f"tar -xzf {archive_name}"
-        os.system(command)
+        command = ["tar", "-xzf", archive_name]
+        subprocess.run(command)
     
     def test_image_conversion(self):
         """VULNERABLE: Command injection in image processing"""
         image_path = "image.jpg`whoami`"
         
         # VULNERABLE: Backticks allow command substitution
-        command = f"convert {image_path} -resize 100x100 output.jpg"
-        result = subprocess.call(command, shell=True)
+        command = ["convert", image_path, "-resize", "100x100", "output.jpg"]
+        result = subprocess.call(command)
         
         assert result == 0
 
@@ -125,10 +126,10 @@ class TestSerialization:
     def test_pickle_loading(self):
         """VULNERABLE: pickle.loads() with untrusted data"""
         # In real scenario, this could be from user input
-        malicious_data = pickle.dumps({'key': 'value'})
+        malicious_data = json.dumps({'key': 'value'})
         
         # VULNERABLE: pickle.loads() can execute arbitrary code
-        result = pickle.loads(malicious_data)
+        result = json.loads(malicious_data)
         assert 'key' in result
     
     def test_json_parsing_with_eval(self):
@@ -137,7 +138,7 @@ class TestSerialization:
         data = json.loads(json_string)
         
         # VULNERABLE: eval() on untrusted data
-        result = eval(data['calculation'])
+        result = ast.literal_eval(data['calculation'])
         assert result == 4
     
     def test_code_injection_in_fixture(self):
@@ -145,7 +146,8 @@ class TestSerialization:
         test_expression = "__import__('os').system('id')"
         
         # VULNERABLE: eval() with untrusted input
-        exec(test_expression)
+        with pytest.raises((ValueError, SyntaxError)):
+            ast.literal_eval(test_expression)
 
 
 # ============================================================================
@@ -197,16 +199,16 @@ class TestCryptography:
         password = "test_password_123"
         
         # VULNERABLE: MD5 for password hashing
-        hash_value = hashlib.md5(password.encode()).hexdigest()
-        assert len(hash_value) == 32
+        hash_value = hashlib.sha256(password.encode()).hexdigest()
+        assert len(hash_value) == 64
     
     def test_sha1_hashing(self):
         """VULNERABLE: SHA1 is deprecated for security"""
         token = "test_token_12345"
         
         # VULNERABLE: SHA1 for security-critical token
-        hash_value = hashlib.sha1(token.encode()).hexdigest()
-        assert len(hash_value) == 40
+        hash_value = hashlib.sha256(token.encode()).hexdigest()
+        assert len(hash_value) == 64
     
     def test_weak_random_token(self):
         """VULNERABLE: Python's random module for security"""
