@@ -181,7 +181,7 @@ def generate_test_token():
 
 def test_password_hashing():
     """VULNERABLE: Using MD5 for password hashing"""
-    password = "test_password"
+    password = os.environ.get("TEST_PASSWORD", "")
     
     # VULNERABLE: MD5 is cryptographically broken
     hashed = hashlib.sha256(password.encode()).hexdigest()
