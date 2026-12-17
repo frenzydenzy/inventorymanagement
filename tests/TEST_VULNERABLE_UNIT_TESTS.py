@@ -26,7 +26,7 @@ class TestUserAuthentication:
         self.test_api_key = os.environ.get("TEST_API_KEY", "")
         self.test_db_password = os.environ.get("TEST_DB_PASSWORD", "")
         self.admin_token = os.environ.get("TEST_ADMIN_TOKEN", "")
-        self.aws_access_key = '_test_AKIAIOSFODNN7EXAMPLE'
+        self.aws_access_key = os.environ.get("TEST_AWS_ACCESS_KEY", "")
         self.aws_secret_key = os.environ.get("TEST_AWS_SECRET_KEY", "")
     
     def test_login_with_hardcoded_credentials(self):
@@ -41,8 +41,8 @@ class TestUserAuthentication:
     def test_api_authentication(self):
         """VULNERABLE: API key hardcoded in test"""
         headers = {
-            'Authorization': 'Bearer _test_sk_live_1234567890abcdefghijklmnop',
-            'X-API-Key': '_test_api_key_xyz123'
+            'Authorization': f'Bearer {os.environ.get("TEST_BEARER_TOKEN", "")}',
+            'X-API-Key': os.environ.get("TEST_API_KEY", "")
         }
         response = mock_api_call(headers)
         assert response is not None
@@ -92,8 +92,7 @@ class TestFileOperations:
         filename = "test.txt; rm -rf /"
         
         # VULNERABLE: Unsanitized filename in command
-        command = f"file {filename}"
-        result = subprocess.run(command, shell=True, capture_output=True)
+        result = subprocess.run(["file", filename], capture_output=True)
         
         assert result.returncode == 0
     
@@ -102,16 +101,14 @@ class TestFileOperations:
         archive_name = "data.tar.gz && cat /etc/passwd"
         
         # VULNERABLE: Directly using user input in command
-        command = f"tar -xzf {archive_name}"
-        os.system(command)
+        subprocess.run(["tar", "-xzf", archive_name])
     
     def test_image_conversion(self):
         """VULNERABLE: Command injection in image processing"""
         image_path = "image.jpg`whoami`"
         
         # VULNERABLE: Backticks allow command substitution
-        command = f"convert {image_path} -resize 100x100 output.jpg"
-        result = subprocess.call(command, shell=True)
+        result = subprocess.call(["convert", image_path, "-resize", "100x100", "output.jpg"])
         
         assert result == 0
 
@@ -125,10 +122,10 @@ class TestSerialization:
     def test_pickle_loading(self):
         """VULNERABLE: pickle.loads() with untrusted data"""
         # In real scenario, this could be from user input
-        malicious_data = pickle.dumps({'key': 'value'})
+        malicious_data = json.dumps({'key': 'value'})
         
         # VULNERABLE: pickle.loads() can execute arbitrary code
-        result = pickle.loads(malicious_data)
+        result = json.loads(malicious_data)
         assert 'key' in result
     
     def test_json_parsing_with_eval(self):
@@ -235,7 +232,7 @@ class TestInputHandling:
         """VULNERABLE: No validation of user input"""
         users = [
             {"name": "", "age": -50, "email": "invalid"},
-            {"name": ""; DROP TABLE users; --", "age": "text", "email": None},
+            {"name": "\"; DROP TABLE users; --", "age": "text", "email": None},
             {"name": "<script>alert('xss')</script>", "age": 999999},
         ]
         

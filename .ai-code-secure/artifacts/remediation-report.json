@@ -1,5 +1,5 @@
 {
-  "remediation_branch": "ai-remediation/feature/code-for-demo-testings-af37c8b",
+  "remediation_branch": "ai-remediation/feature/code-for-demo-testings-932ab47",
   "feature_branch": "feature/code-for-demo-testings",
   "base_branch": "master",
   "status": "AWAITING_APPROVAL",
@@ -9,38 +9,59 @@
   "fixes": [
     {
       "rule_id": "CX-002",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 4,
-      "before_snippet": "const api_key = \"FAKE_DEMO_KEY_NOT_REAL\";",
-      "after_snippet": "const api_key = process.env.API_KEY;"
+      "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py",
+      "line_number": 29,
+      "before_snippet": "self.aws_access_key = '_test_AKIAIOSFODNN7EXAMPLE'",
+      "after_snippet": "self.aws_access_key = os.environ.get(\"TEST_AWS_ACCESS_KEY\", \"\")"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py",
+      "line_number": 44,
+      "before_snippet": "'Authorization': 'Bearer <redacted-literal>',",
+      "after_snippet": "'Authorization': f'Bearer {os.environ.get(\"TEST_BEARER_TOKEN\", \"\")}',"
+    },
+    {
+      "rule_id": "CX-002",
+      "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py",
+      "line_number": 45,
+      "before_snippet": "'X-API-Key': '<redacted-literal>'",
+      "after_snippet": "'X-API-Key': os.environ.get(\"TEST_API_KEY\", \"\")"
     },
     {
       "rule_id": "CX-001",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 7,
-      "before_snippet": "    return eval(input);",
-      "after_snippet": "    return JSON.parse(input);"
+      "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py",
+      "line_number": 96,
+      "before_snippet": "command = f\"file {filename}\"; subprocess.run(command, shell=True, capture_output=True)",
+      "after_snippet": "subprocess.run([\"file\", filename], capture_output=True)"
     },
     {
-      "rule_id": "CX-003",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 11,
-      "before_snippet": "    element.innerHTML = note;",
-      "after_snippet": "    element.textContent = note;"
+      "rule_id": "CX-001",
+      "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py",
+      "line_number": 106,
+      "before_snippet": "command = f\"tar -xzf {archive_name}\"; os.system(command)",
+      "after_snippet": "subprocess.run([\"tar\", \"-xzf\", archive_name])"
     },
     {
-      "rule_id": "SQ-001",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 15,
-      "before_snippet": "    try { return load(); } catch (error) { }",
-      "after_snippet": "    try { return load(); } catch (error) { console.error(\"loadInventory failed\", error); throw error; }"
+      "rule_id": "CX-001",
+      "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py",
+      "line_number": 114,
+      "before_snippet": "command = f\"convert ...\"; subprocess.call(command, shell=True)",
+      "after_snippet": "subprocess.call([\"convert\", image_path, \"-resize\", \"100x100\", \"output.jpg\"])"
     },
     {
-      "rule_id": "SQ-002",
-      "file_path": "tests/fixtures/hahahhahdhf.js",
-      "line_number": 19,
-      "before_snippet": "    return crypto.createHash(\"md5\").update(input).digest(\"hex\") + Math.random();",
-      "after_snippet": "    return crypto.createHash(\"sha256\").update(input).digest(\"hex\") + crypto.randomBytes(16).toString(\"hex\");"
+      "rule_id": "CX-001",
+      "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py",
+      "line_number": 131,
+      "before_snippet": "pickle.loads(malicious_data)",
+      "after_snippet": "json.loads(malicious_data)"
+    },
+    {
+      "rule_id": "SQ-003",
+      "file_path": "tests/TEST_VULNERABLE_UNIT_TESTS.py",
+      "line_number": 238,
+      "before_snippet": "{\"name\": \"\"; DROP TABLE users; --\"",
+      "after_snippet": "{\"name\": \"\\\"; DROP TABLE users; --\""
     }
   ]
 }
