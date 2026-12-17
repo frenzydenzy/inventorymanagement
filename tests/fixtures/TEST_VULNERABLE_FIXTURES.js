@@ -20,11 +20,11 @@ export const TEST_CREDENTIALS = {
     password: '_test_password_123456',
   },
   apiKeys: {
-    stripe: '_test_sk_live_1234567890abcdefghijk',
+    stripe: process.env.STRIPE_API_KEY,
     sendgrid: '_test_SG.1234567890abcdefghijk',
     twilio: '_test_AC123456789012345678901234567890',
   },
-  jwtSecret: '_test_my_jwt_secret_key_12345',
+  jwtSecret: process.env.JWT_SECRET,
   databasePassword: '_test_postgres_db_password_xyz',
 };
 
@@ -163,8 +163,8 @@ export const TEST_HASHES = {
   token_sha1: 'aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d',   // "hello"
 
   // VULNERABLE: Weak random tokens
-  randomToken: Math.random().toString(36).substring(7),
-  sessionId: Math.floor(Math.random() * 999999),
+  randomToken: require('crypto').randomBytes(16).toString('hex'),
+  sessionId: require('crypto').randomUUID(),
 };
 
 // ============================================================================

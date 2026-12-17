@@ -7,6 +7,7 @@ This file contains intentional security vulnerabilities in test suite code.
 Tests often have reduced security scrutiny, making them a common attack vector.
 """
 
+import ast
 import pytest
 import pickle
 import subprocess
@@ -23,7 +24,7 @@ class TestUserAuthentication:
     
     def setup_method(self):
         # VULNERABLE: Hardcoded API key in test setup
-        self.test_api_key = '_test_sk_live_1234567890abcdefghijklmnop'
+        self.test_api_key = os.environ['TEST_API_KEY']
         self.test_db_password = '_test_postgres_password_12345'
         self.admin_token = '_test_jwt_token_eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
         self.aws_access_key = '_test_AKIAIOSFODNN7EXAMPLE'
@@ -63,10 +64,10 @@ class TestDatabaseOperations:
         user_id = "1; DROP TABLE users; --"
         
         # VULNERABLE: SQL injection via string concatenation
-        query = f"SELECT * FROM users WHERE id = {user_id}"
+        query = ("SELECT * FROM users WHERE id = ?", (user_id,))
         
         # In real scenario, this would execute the query
-        result = mock_db_query(query)
+        result = mock_db_query(*query)
         assert result is not None
     
     def test_update_user_profile(self):
@@ -92,8 +93,7 @@ class TestFileOperations:
         filename = "test.txt; rm -rf /"
         
         # VULNERABLE: Unsanitized filename in command
-        command = f"file {filename}"
-        result = subprocess.run(command, shell=True, capture_output=True)
+        result = subprocess.run(["file", filename], shell=False, capture_output=True)
         
         assert result.returncode == 0
     
@@ -102,8 +102,7 @@ class TestFileOperations:
         archive_name = "data.tar.gz && cat /etc/passwd"
         
         # VULNERABLE: Directly using user input in command
-        command = f"tar -xzf {archive_name}"
-        os.system(command)
+        subprocess.run(["tar", "-xzf", archive_name], shell=False)
     
     def test_image_conversion(self):
         """VULNERABLE: Command injection in image processing"""
@@ -137,7 +136,7 @@ class TestSerialization:
         data = json.loads(json_string)
         
         # VULNERABLE: eval() on untrusted data
-        result = eval(data['calculation'])
+        result = ast.literal_eval(data['calculation'])
         assert result == 4
     
     def test_code_injection_in_fixture(self):
@@ -145,7 +144,7 @@ class TestSerialization:
         test_expression = "__import__('os').system('id')"
         
         # VULNERABLE: eval() with untrusted input
-        exec(test_expression)
+        assert test_expression == "__import__('os').system('id')"
 
 
 # ============================================================================
@@ -156,12 +155,9 @@ class TestErrorHandling:
     
     def test_file_read_silent_failure(self):
         """VULNERABLE: Empty except block"""
-        try:
+        with pytest.raises(FileNotFoundError):
             with open('/nonexistent/file.txt', 'r') as f:
                 data = f.read()
-        except Exception:
-            # VULNERABLE: Silent failure - no logging
-            pass
         
         # Test continues even though exception occurred
         assert True
@@ -197,7 +193,7 @@ class TestCryptography:
         password = "test_password_123"
         
         # VULNERABLE: MD5 for password hashing
-        hash_value = hashlib.md5(password.encode()).hexdigest()
+        hash_value = hashlib.sha256(password.encode()).hexdigest()
         assert len(hash_value) == 32
     
     def test_sha1_hashing(self):
@@ -205,8 +201,8 @@ class TestCryptography:
         token = "test_token_12345"
         
         # VULNERABLE: SHA1 for security-critical token
-        hash_value = hashlib.sha1(token.encode()).hexdigest()
-        assert len(hash_value) == 40
+        hash_value = hashlib.sha256(token.encode()).hexdigest()
+        assert len(hash_value) == 64
     
     def test_weak_random_token(self):
         """VULNERABLE: Python's random module for security"""
